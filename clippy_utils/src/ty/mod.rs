@@ -9,10 +9,9 @@ use rustc_ast::ast::Mutability;
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_data_structures::fx::{FxHashMap, FxHashSet};
 use rustc_errors::pluralize;
-use rustc_hir as hir;
 use rustc_hir::def::{CtorKind, CtorOf, DefKind, Res};
 use rustc_hir::def_id::DefId;
-use rustc_hir::{Expr, ExprKind, FnDecl};
+use rustc_hir::{self as hir, Expr, ExprKind, FnDecl, HirId};
 use rustc_hir_analysis::lower_ty;
 use rustc_infer::infer::TyCtxtInferExt as _;
 use rustc_lint::LateContext;
@@ -1173,9 +1172,10 @@ fn assert_generic_args_match<'tcx>(tcx: TyCtxt<'tcx>, did: DefId, args: &[Generi
     }
 }
 
-/// Returns whether `ty` is never-like; i.e., `!` (never) or an enum with zero variants.
-pub fn is_never_like(ty: Ty<'_>) -> bool {
-    ty.is_never() || (ty.is_enum() && ty.ty_adt_def().is_some_and(|def| def.variants().is_empty()))
+/// Returns whether `ty` is known to be uninhabited when observed from `from` (`!`, `std::convert::Infallible`, `enum`
+/// with no variants, `struct` with uninhabited fields, …).
+pub fn is_visibly_uninhabited_from<'tcx>(cx: &LateContext<'tcx>, from: HirId, ty: Ty<'tcx>) -> bool {
+    !ty.is_inhabited_from(cx.tcx, cx.tcx.parent_module(from), cx.typing_env())
 }
 
 /// Makes the projection type for the named associated type in the given impl or trait impl.
