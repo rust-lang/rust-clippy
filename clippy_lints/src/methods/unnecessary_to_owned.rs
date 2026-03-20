@@ -2,16 +2,19 @@ use super::implicit_clone::is_clone_like;
 use super::unnecessary_iter_cloned::{self, is_into_iter};
 use clippy_utils::diagnostics::{span_lint_and_sugg, span_lint_and_then, span_lint_hir_and_then};
 use clippy_utils::msrvs::{self, Msrv};
-use clippy_utils::res::MaybeDef as _;
+use clippy_utils::res::{MaybeDef as _, MaybeResPath as _};
 use clippy_utils::source::{SpanExt as _, snippet, snippet_with_context};
+use clippy_utils::sugg::Sugg;
 use clippy_utils::ty::{expr_type_is_certain, get_iterator_item_ty, implements_trait, is_copy, peel_and_count_ty_refs};
-use clippy_utils::visitors::find_all_ret_expressions;
+use clippy_utils::visitors::{find_all_ret_expressions, for_each_expr};
 use clippy_utils::{fn_def_id, get_parent_expr, is_expr_temporary_value, return_ty, sym};
+use core::iter;
+use core::ops::ControlFlow;
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::def_id::DefId;
-use rustc_hir::{BorrowKind, Expr, ExprKind, ItemKind, Node};
+use rustc_hir::{BorrowKind, Expr, ExprKind, HirId, ItemKind, Node, UnOp};
 use rustc_infer::infer::TyCtxtInferExt as _;
 use rustc_lint::LateContext;
 use rustc_middle::mir::Mutability;
@@ -115,6 +118,9 @@ pub fn check<'tcx>(
                 return;
             }
             if check_into_iter_call_arg(cx, expr, method_name, receiver, msrv) {
+                return;
+            }
+            if check_extend_call_arg(cx, expr, receiver) {
                 return;
             }
             if check_string_from_utf8(cx, expr, receiver) {
@@ -313,6 +319,107 @@ fn check_into_iter_call_arg(
         return true;
     }
     false
+}
+
+/// Checks whether `expr` is the argument of a `Vec::extend` call and, if so, determines whether its
+/// call of a `to_owned`-like function is unnecessary.
+fn check_extend_call_arg<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'tcx>, receiver: &'tcx Expr<'tcx>) -> bool {
+    if let Some(parent) = get_parent_expr(cx, expr)
+        && let ExprKind::MethodCall(method, vec, [arg], _) = parent.kind
+        && method.ident.name == sym::extend
+        && arg.hir_id == expr.hir_id
+        && !parent.span.from_expansion()
+        && let vec_ty = cx.typeck_results().expr_ty(vec).peel_refs()
+        && vec_ty.is_diag_item(cx, sym::Vec)
+        // The call has to create a `Vec` of the same type: `extend` also accepts a `Vec<&T>`, and
+        // `to_owned` on a `&&[T]` only copies the reference
+        && cx.typeck_results().expr_ty(expr) == vec_ty
+        && cx.typeck_results().expr_ty_adjusted(receiver).peel_refs().is_slice()
+        && let (receiver_ty, n_refs, _) = peel_and_count_ty_refs(cx.typeck_results().expr_ty(receiver))
+        // An array only coerces to a slice directly or behind a single reference, e.g. not as a
+        // `&&[T; N]` or a `Box<[T; N]>`
+        && ((receiver_ty.is_array() && n_refs <= 1)
+            || !cx
+                .typeck_results()
+                .expr_adjustments(receiver)
+                .iter()
+                .any(|adjustment| matches!(adjustment.kind, Adjust::Pointer(_))))
+        // Without the `to_owned`-like call the slice stays borrowed while the `Vec` is borrowed mutably
+        && !uses_place_of(cx, receiver, vec)
+    {
+        span_lint_and_then(
+            cx,
+            UNNECESSARY_TO_OWNED,
+            parent.span,
+            "unnecessary allocation in argument to `extend`",
+            |diag| {
+                // The suggestion may be incorrect because the slice could be borrowed from the `Vec`
+                // through another variable, e.g. `let s = &vec[..1]; vec.extend(s.to_vec())`.
+                let mut app = Applicability::MaybeIncorrect;
+                let sugg = Sugg::hir_with_context(cx, receiver, expr.span.ctxt(), "_", &mut app);
+                let sugg = if n_refs == 0 { sugg.addr() } else { sugg };
+                diag.multipart_suggestion(
+                    "try",
+                    vec![
+                        (method.ident.span, "extend_from_slice".to_owned()),
+                        (expr.span, sugg.to_string()),
+                    ],
+                    app,
+                );
+            },
+        );
+        return true;
+    }
+    false
+}
+
+/// Splits a place expression into the local it is based on and the fields accessed on that local,
+/// e.g. `a.b.c` into `a` and `[b, c]`. Anything behind an index or a deref isn't tracked, so
+/// `a.b[0].c` is treated like `a.b`.
+fn local_and_fields(mut expr: &Expr<'_>) -> Option<(HirId, Vec<Symbol>)> {
+    let mut fields = Vec::new();
+    loop {
+        match expr.kind {
+            ExprKind::Field(base, field) => {
+                fields.push(field.name);
+                expr = base;
+            },
+            ExprKind::Index(base, ..) | ExprKind::Unary(UnOp::Deref, base) => {
+                fields.clear();
+                expr = base;
+            },
+            _ => break,
+        }
+    }
+    fields.reverse();
+    Some((expr.res_local_id()?, fields))
+}
+
+/// Checks whether `expr` uses the place `vec`, or a part of it.
+fn uses_place_of<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'tcx>, vec: &Expr<'_>) -> bool {
+    let Some((vec_local, vec_fields)) = local_and_fields(vec) else {
+        return false;
+    };
+    for_each_expr(cx.tcx, expr, |e| {
+        if let Some((local, fields)) = local_and_fields(e)
+            && local == vec_local
+            // Only look at whole place expressions, e.g. at `a.b.c` but not at the `a.b` in it
+            && !get_parent_expr(cx, e).is_some_and(|parent| {
+                matches!(
+                    parent.kind,
+                    ExprKind::Field(base, _) | ExprKind::Index(base, ..) | ExprKind::Unary(UnOp::Deref, base)
+                        if base.hir_id == e.hir_id
+                )
+            })
+            // `a.b` and `a.c` are disjoint, `a.b` and `a` or `a.b.c` are not
+            && iter::zip(&vec_fields, &fields).all(|(vec_field, field)| vec_field == field)
+        {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    })
+    .is_some()
 }
 
 /// Checks for `&String::from_utf8(bytes.{to_vec,to_owned,...}()).unwrap()` coercing to `&str`,
