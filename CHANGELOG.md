@@ -7428,6 +7428,7 @@ Released 2018-09-13
 [`manual_let_else`]: https://clippy.rust-lang.org/main/index.html#manual_let_else
 [`manual_main_separator_str`]: https://clippy.rust-lang.org/main/index.html#manual_main_separator_str
 [`manual_map`]: https://clippy.rust-lang.org/main/index.html#manual_map
+[`manual_map_err`]: https://clippy.rust-lang.org/main/index.html#manual_map_err
 [`manual_memcpy`]: https://clippy.rust-lang.org/main/index.html#manual_memcpy
 [`manual_midpoint`]: https://clippy.rust-lang.org/main/index.html#manual_midpoint
 [`manual_next_back`]: https://clippy.rust-lang.org/main/index.html#manual_next_back
