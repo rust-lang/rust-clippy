@@ -100,7 +100,7 @@ jobs:
 
     - name: Build lintcheck
       if: steps.cache-lintcheck-bin.outputs.cache-hit != 'true'
-      run: cargo build --manifest-path=lintcheck/Cargo.toml
+      run: cargo build --package lintcheck
 
     - name: Run lintcheck
       run: env CLIPPY_CONF_DIR="$PWD/lintcheck/ci-config" ./target/debug/lintcheck --format json --all-lints --crates-toml ./lintcheck/ci_crates.toml

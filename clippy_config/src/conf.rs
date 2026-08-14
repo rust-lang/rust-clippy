@@ -1020,7 +1020,7 @@ mod tests {
             .map(|meta| meta.name)
             .collect();
 
-        let toml_files = WalkDir::new("../tests")
+        let toml_files = WalkDir::new("../clippy/tests")
             .into_iter()
             .map(Result::unwrap)
             .filter(|entry| entry.file_name() == "clippy.toml");

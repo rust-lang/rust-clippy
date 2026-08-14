@@ -13,7 +13,7 @@
 
 #[test]
 fn lint_page_accessibility() {
-    let template = include_str!("../util/gh-pages/index_template.html");
+    let template = include_str!("../../util/gh-pages/index_template.html");
 
     // The theme selector must have a programmatically associated label
     assert!(

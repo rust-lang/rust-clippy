@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = [
+    "clippy",
+    "clippy_config",
+    "clippy_dev",
+    "clippy_lints",
+    "clippy_lints_internal",
+    "clippy_utils",
+    "declare_clippy_lint",
+    "lintcheck",
+]
+exclude = ["target/"]
+
+[workspace.lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(bootstrap)']
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+unused_trait_names = "warn"
+
+[profile.dev]
+split-debuginfo = "unpacked"
+
+# quine-mc_cluskey makes up a significant part of the runtime in dogfood
+# due to the number of conditions in the clippy_lints crate
+# and enabling optimizations for that specific dependency helps a bit
+# without increasing total build times.
+[profile.dev.package.quine-mc_cluskey]
+opt-level = 3

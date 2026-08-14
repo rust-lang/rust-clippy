@@ -279,7 +279,7 @@ impl ClippyInfo {
         let mut path = env::current_dir().expect("error reading the working directory");
         let mut buf = String::new();
         loop {
-            path.push("Cargo.toml");
+            path.extend(["clippy", "Cargo.toml"]);
             if let Some(mut file) = File::open_if_exists(&path, OpenOptions::new().read(true)) {
                 file.read_to_cleared_string(&mut buf);
                 let package = parse_cargo_package(&buf);
@@ -288,6 +288,7 @@ impl ClippyInfo {
                         && let Some(version) = version.strip_suffix('"')
                         && let Ok(version) = version.parse()
                     {
+                        path.pop();
                         path.pop();
                         return ClippyInfo {
                             path,
@@ -299,6 +300,7 @@ impl ClippyInfo {
                 }
             }
 
+            path.pop();
             path.pop();
             assert!(
                 path.pop(),

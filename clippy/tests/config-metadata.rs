@@ -16,7 +16,7 @@ fn metadata() -> impl Iterator<Item = ConfMetadata> {
 
 #[test]
 fn book() {
-    let path = "book/src/lint_configuration.md";
+    let path = "../book/src/lint_configuration.md";
     let current = fs::read_to_string(path).unwrap();
 
     let configs = metadata()
@@ -51,7 +51,7 @@ and lints affected.
 
 #[test]
 fn changelog() {
-    let path = "CHANGELOG.md";
+    let path = "../CHANGELOG.md";
     let current = fs::read_to_string(path).unwrap();
 
     let configs = metadata().format_with("\n", |conf, f| f(&conf.display_markdown_link()));

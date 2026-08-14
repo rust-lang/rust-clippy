@@ -67,22 +67,6 @@ jobs:
       if: matrix.host != 'x86_64-unknown-linux-gnu'
       run: cargo test --features internal -- --skip dogfood
 
-    - name: Test clippy_lints
-      run: cargo test
-      working-directory: clippy_lints
-
-    - name: Test clippy_utils
-      run: cargo test
-      working-directory: clippy_utils
-
-    - name: Test clippy_config
-      run: cargo test
-      working-directory: clippy_config
-
-    - name: Test clippy-dev
-      run: cargo test
-      working-directory: clippy_dev
-
   metadata_collection:
     runs-on: ubuntu-latest
 
@@ -210,36 +194,8 @@ jobs:
         rustup show active-toolchain || rustup toolchain install
 
     # Run
-    - name: Rustdoc top-level
+    - name: Rustdoc
       run: cargo doc --no-deps
-
-    - name: Rustdoc clippy_config
-      run: cargo doc --no-deps
-      working-directory: clippy_config
-
-    - name: Rustdoc clippy_dev
-      run: cargo doc --no-deps
-      working-directory: clippy_dev
-
-    - name: Rustdoc clippy_lints
-      run: cargo doc --no-deps
-      working-directory: clippy_lints
-
-    - name: Rustdoc clippy_lints_internal
-      run: cargo doc --no-deps
-      working-directory: clippy_lints_internal
-
-    - name: Rustdoc clippy_utils
-      run: cargo doc --no-deps
-      working-directory: clippy_utils
-
-    - name: Rustdoc declare_clippy_lint
-      run: cargo doc --no-deps
-      working-directory: declare_clippy_lint
-
-    - name: Rustdoc lintcheck
-      run: cargo doc --no-deps
-      working-directory: lintcheck
 
   merge_base:
     # NOTE: If you modify this job, make sure you copy the changes to clippy_pr.yml

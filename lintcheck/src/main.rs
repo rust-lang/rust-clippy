@@ -497,23 +497,3 @@ fn shared_target_dir(qualifier: &str) -> PathBuf {
         .join(format!("{}/lintcheck/shared_target_dir", target_dir()))
         .join(qualifier)
 }
-
-#[test]
-fn lintcheck_test() {
-    let args = [
-        "run",
-        "--target-dir",
-        "lintcheck/target",
-        "--manifest-path",
-        "./lintcheck/Cargo.toml",
-        "--",
-        "--crates-toml",
-        "lintcheck/test_sources.toml",
-    ];
-    let status = Command::new("cargo")
-        .args(args)
-        .current_dir("..") // repo root
-        .status();
-
-    assert!(status.unwrap().success());
-}

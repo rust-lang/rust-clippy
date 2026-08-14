@@ -207,7 +207,7 @@ impl TestContext {
                     }
                     p
                 },
-                crate_manifest_path: Path::new("clippy_test_deps").join("Cargo.toml"),
+                crate_manifest_path: PathBuf::from_iter(["..", "clippy_test_deps", "Cargo.toml"]),
                 build_std: None,
                 bless_lockfile: self.args.bless,
             },

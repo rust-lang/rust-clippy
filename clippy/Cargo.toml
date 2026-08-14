@@ -18,12 +18,20 @@ path = "src/main.rs"
 name = "clippy-driver"
 path = "src/driver.rs"
 
+[[test]]
+name = "compile-test"
+harness = false
+
+[[test]]
+name = "dogfood"
+harness = false
+
 [dependencies]
-clippy_config = { path = "clippy_config" }
-clippy_lints = { path = "clippy_lints" }
-clippy_utils = { path = "clippy_utils" }
-declare_clippy_lint = { path = "declare_clippy_lint" }
-clippy_lints_internal = { path = "clippy_lints_internal", optional = true }
+clippy_config = { path = "../clippy_config" }
+clippy_lints = { path = "../clippy_lints" }
+clippy_utils = { path = "../clippy_utils" }
+declare_clippy_lint = { path = "../declare_clippy_lint" }
+clippy_lints_internal = { path = "../clippy_lints_internal", optional = true }
 color-print = "0.3.4"
 anstream = "0.6.18"
 
@@ -49,18 +57,9 @@ features = ["parse", "preserve_order"]
 integration = []
 internal = ["dep:clippy_lints_internal"]
 
+[lints]
+workspace = true
+
 [package.metadata.rust-analyzer]
 # This package uses #[feature(rustc_private)]
 rustc_private = true
-
-[[test]]
-name = "compile-test"
-harness = false
-
-[[test]]
-name = "dogfood"
-harness = false
-
-[lints.rust.unexpected_cfgs]
-level = "warn"
-check-cfg = ['cfg(bootstrap)']

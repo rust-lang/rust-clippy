@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::Command;
 use test_utils::{CARGO_CLIPPY_PATH, IS_RUSTC_TEST_SUITE};
 
@@ -9,9 +9,8 @@ fn test_module_style_with_dep_in_subdir() {
     if IS_RUSTC_TEST_SUITE {
         return;
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let target_dir = root.join("target").join("workspace_test");
-    let cwd = root.join("tests/workspace_test");
+    let cwd = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/workspace_test");
+    let target_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("workspace_test");
 
     // Make sure we start with a clean state
     Command::new("cargo")
@@ -50,9 +49,8 @@ fn test_no_deps_ignores_path_deps_in_workspaces() {
     if IS_RUSTC_TEST_SUITE {
         return;
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let target_dir = root.join("target").join("workspace_test");
-    let cwd = root.join("tests/workspace_test");
+    let cwd = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/workspace_test");
+    let target_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("workspace_test");
 
     // Make sure we start with a clean state
     Command::new("cargo")
