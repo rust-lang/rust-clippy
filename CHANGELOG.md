@@ -7833,6 +7833,7 @@ Released 2018-09-13
 [`transmuting_null`]: https://clippy.rust-lang.org/main/index.html#transmuting_null
 [`trim_split_whitespace`]: https://clippy.rust-lang.org/main/index.html#trim_split_whitespace
 [`trivial_regex`]: https://clippy.rust-lang.org/main/index.html#trivial_regex
+[`trivial_var_primitive_disjunction`]: https://clippy.rust-lang.org/main/index.html#trivial_var_primitive_disjunction
 [`trivially_copy_pass_by_ref`]: https://clippy.rust-lang.org/main/index.html#trivially_copy_pass_by_ref
 [`try_err`]: https://clippy.rust-lang.org/main/index.html#try_err
 [`try_from_instead_of_from_str`]: https://clippy.rust-lang.org/main/index.html#try_from_instead_of_from_str
