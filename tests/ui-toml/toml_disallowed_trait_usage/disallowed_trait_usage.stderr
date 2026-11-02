@@ -1,0 +1,275 @@
+error: use of `std::future::Ready` via trait `std::future::IntoFuture` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:60:27
+   |
+LL |     std::future::ready(1).await;
+   |                           ^^^^^
+   |
+   = note: `-D clippy::disallowed-trait-usage` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::disallowed_trait_usage)]`
+
+error: use of `i32` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:71:15
+   |
+LL |     println!("{:?}", 42_i32);
+   |               ^^^^
+   |
+   = note: Use Display formatting instead
+
+error: use of `std::path::PathBuf` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:76:15
+   |
+LL |     println!("{path:?}");
+   |               ^^^^^^^^
+   |
+   = note: Use path.display() instead
+
+error: use of `std::path::Path` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:81:15
+   |
+LL |     println!("{path_ref:?}");
+   |               ^^^^^^^^^^^^
+
+error: use of `i32` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:85:22
+   |
+LL |     let _ = format!("{:?}", 0_i32);
+   |                      ^^^^
+   |
+   = note: Use Display formatting instead
+
+error: use of `std::string::String` via trait `std::fmt::Write` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:91:12
+   |
+LL |     write!(buf, "{path:?}").ok();
+   |            ^^^
+
+error: use of `std::path::PathBuf` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:91:18
+   |
+LL |     write!(buf, "{path:?}").ok();
+   |                  ^^^^^^^^
+   |
+   = note: Use path.display() instead
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:97:8
+   |
+LL |     my.do_thing();
+   |        ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:102:12
+   |
+LL |     my_ref.do_thing();
+   |            ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of implementor of `std::error::Error` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:120:15
+   |
+LL |     println!("{err:?}");
+   |               ^^^^^^^
+   |
+   = note: Use Display for errors
+
+error: use of implementor of `std::error::Error` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:124:22
+   |
+LL |     let _ = format!("{:?}", std::io::Error::new(std::io::ErrorKind::Other, "oops"));
+   |                      ^^^^
+   |
+   = note: Use Display for errors
+
+error: use of implementor of `disallowed_trait_usage::MyTrait` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:132:15
+   |
+LL |     println!("{my:?}");
+   |               ^^^^^^
+
+error: use of implementor of `std::convert::AsRef` via trait `std::clone::Clone` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:139:15
+   |
+LL |     let _ = s.clone();
+   |               ^^^^^
+
+error: use of implementor of `disallowed_trait_usage::ConstGeneric` via trait `std::clone::Clone` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:143:31
+   |
+LL |     let _ = ImplsConstGeneric.clone();
+   |                               ^^^^^
+
+error: use of implementor of `std::error::Error` via trait `std::string::ToString` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:152:17
+   |
+LL |     let _ = err.to_string();
+   |                 ^^^^^^^^^
+
+error: use of trait `std::fmt::Pointer` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:162:15
+   |
+LL |     println!("{:p}", &42_i32);
+   |               ^^^^
+   |
+   = note: Addresses are not reproducible
+
+error: use of trait `std::fmt::Binary` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:15
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |               ^^^^^^^
+
+error: use of trait `std::fmt::LowerExp` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:23
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |                       ^^^^^^^^^
+
+error: use of trait `std::fmt::LowerHex` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:33
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |                                 ^^^^^^^
+
+error: use of trait `std::fmt::Octal` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:41
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |                                         ^^^^^^^
+
+error: use of trait `std::fmt::UpperExp` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:49
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |                                                 ^^^^^^^^^
+
+error: use of trait `std::fmt::UpperHex` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:167:59
+   |
+LL |     println!("{int:b} {float:e} {int:x} {int:o} {float:E} {int:X}");
+   |                                                           ^^^^^^^
+
+error: use of trait `disallowed_trait_usage::MyOtherTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:176:8
+   |
+LL |     my.other_thing();
+   |        ^^^^^^^^^^^
+
+error: use of `std::collections::HashMap` via trait `std::iter::IntoIterator` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:183:14
+   |
+LL |     for _ in &map {}
+   |              ^^^^
+
+error: use of `std::path::PathBuf` via trait `std::cmp::PartialEq` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:191:13
+   |
+LL |     let _ = path == other_path;
+   |             ^^^^^^^^^^^^^^^^^^
+
+error: use of `std::collections::HashMap` via trait `std::ops::Index` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:195:13
+   |
+LL |     let _ = map[&0];
+   |             ^^^^^^^
+
+error: use of `std::path::PathBuf` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:204:19
+   |
+LL |     log_wrapper!("{path:?}");
+   |                   ^^^^^^^^
+   |
+   = note: Use path.display() instead
+
+error: use of `std::path::PathBuf` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:208:27
+   |
+LL |     let _ = dbg!(format!("{path:?}"));
+   |                           ^^^^^^^^
+   |
+   = note: Use path.display() instead
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:212:23
+   |
+LL |     passthrough! { my.do_thing() };
+   |                       ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:221:16
+   |
+LL |             my.do_thing();
+   |                ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:227:5
+   |
+LL |     MyTrait::do_thing(&my);
+   |     ^^^^^^^^^^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:229:5
+   |
+LL |     <MyStruct as MyTrait>::do_thing(&my);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:231:5
+   |
+LL |     MyStruct::do_thing(&my);
+   |     ^^^^^^^^^^^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:235:13
+   |
+LL |     let _ = <MyStruct as MyTrait>::do_thing;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:239:24
+   |
+LL |     Box::new(MyStruct).do_thing();
+   |                        ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `disallowed_trait_usage::MyStruct` via trait `disallowed_trait_usage::MyTrait` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:241:32
+   |
+LL |     std::rc::Rc::new(MyStruct).do_thing();
+   |                                ^^^^^^^^
+   |
+   = note: Use a different approach
+   = note: MyTrait is on its way out
+
+error: use of `std::fmt::Error` via trait `std::fmt::Debug` is disallowed
+  --> tests/ui-toml/toml_disallowed_trait_usage/disallowed_trait_usage.rs:245:15
+   |
+LL |     println!("{:?}", std::fmt::Error);
+   |               ^^^^
+
+error: aborting due to 37 previous errors
+
