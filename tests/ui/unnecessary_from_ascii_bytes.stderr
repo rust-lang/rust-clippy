@@ -1,0 +1,154 @@
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:6:18
+   |
+LL |     let _ = u32::from_ascii_bytes_radix("A", 16).unwrap();
+   |                  ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `-D clippy::unnecessary-from-ascii-bytes` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::unnecessary_from_ascii_bytes)]`
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = u32::from_ascii_bytes_radix("A", 16).unwrap();
+LL +     let _ = u32::from_str_radix("A", 16).unwrap();
+   |
+
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:10:18
+   |
+LL |     let _ = u32::from_ascii_bytes_radix(s, 16).unwrap();
+   |                  ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = u32::from_ascii_bytes_radix(s, 16).unwrap();
+LL +     let _ = u32::from_str_radix(s, 16).unwrap();
+   |
+
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:14:29
+   |
+LL |     let _ = NonZero::<u32>::from_ascii_bytes_radix(s, 16).unwrap();
+   |                             ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = NonZero::<u32>::from_ascii_bytes_radix(s, 16).unwrap();
+LL +     let _ = NonZero::<u32>::from_str_radix(s, 16).unwrap();
+   |
+
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:17:29
+   |
+LL |     let _ = <NonZero<u32>>::from_ascii_bytes_radix("C", 16).unwrap();
+   |                             ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = <NonZero<u32>>::from_ascii_bytes_radix("C", 16).unwrap();
+LL +     let _ = <NonZero<u32>>::from_str_radix("C", 16).unwrap();
+   |
+
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:20:35
+   |
+LL |     let _ = std::num::NonZeroU32::from_ascii_bytes_radix("D", 16).unwrap();
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = std::num::NonZeroU32::from_ascii_bytes_radix("D", 16).unwrap();
+LL +     let _ = std::num::NonZeroU32::from_str_radix("D", 16).unwrap();
+   |
+
+error: `from_ascii_bytes_radix` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:23:35
+   |
+LL |     let _ = std::num::NonZeroU32::from_ascii_bytes_radix(String::from("E"), 16).unwrap();
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: use `from_str_radix` method instead
+   |
+LL -     let _ = std::num::NonZeroU32::from_ascii_bytes_radix(String::from("E"), 16).unwrap();
+LL +     let _ = std::num::NonZeroU32::from_str_radix(&String::from("E"), 16).unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:30:18
+   |
+LL |     let _ = u32::from_ascii_bytes("A").unwrap();
+   |                  ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = u32::from_ascii_bytes("A").unwrap();
+LL +     let _ = u32::from_str("A").unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:34:18
+   |
+LL |     let _ = u32::from_ascii_bytes(s).unwrap();
+   |                  ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = u32::from_ascii_bytes(s).unwrap();
+LL +     let _ = u32::from_str(s).unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:38:29
+   |
+LL |     let _ = NonZero::<u32>::from_ascii_bytes(s).unwrap();
+   |                             ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = NonZero::<u32>::from_ascii_bytes(s).unwrap();
+LL +     let _ = NonZero::<u32>::from_str(s).unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:41:29
+   |
+LL |     let _ = <NonZero<u32>>::from_ascii_bytes("C").unwrap();
+   |                             ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = <NonZero<u32>>::from_ascii_bytes("C").unwrap();
+LL +     let _ = <NonZero<u32>>::from_str("C").unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:44:35
+   |
+LL |     let _ = std::num::NonZeroU32::from_ascii_bytes("D").unwrap();
+   |                                   ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = std::num::NonZeroU32::from_ascii_bytes("D").unwrap();
+LL +     let _ = std::num::NonZeroU32::from_str("D").unwrap();
+   |
+
+error: `from_ascii_bytes` is used with str
+  --> tests/ui/unnecessary_from_ascii_bytes.rs:47:35
+   |
+LL |     let _ = std::num::NonZeroU32::from_ascii_bytes(String::from("E")).unwrap();
+   |                                   ^^^^^^^^^^^^^^^^
+   |
+   = note: you may need to import the `core::str::FromStr` trait
+help: use `from_str` method instead
+   |
+LL -     let _ = std::num::NonZeroU32::from_ascii_bytes(String::from("E")).unwrap();
+LL +     let _ = std::num::NonZeroU32::from_str(&String::from("E")).unwrap();
+   |
+
+error: aborting due to 12 previous errors
+

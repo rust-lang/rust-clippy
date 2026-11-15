@@ -7869,6 +7869,7 @@ Released 2018-09-13
 [`unnecessary_find_map`]: https://clippy.rust-lang.org/main/index.html#unnecessary_find_map
 [`unnecessary_first_then_check`]: https://clippy.rust-lang.org/main/index.html#unnecessary_first_then_check
 [`unnecessary_fold`]: https://clippy.rust-lang.org/main/index.html#unnecessary_fold
+[`unnecessary_from_ascii_bytes`]: https://clippy.rust-lang.org/main/index.html#unnecessary_from_ascii_bytes
 [`unnecessary_get_then_check`]: https://clippy.rust-lang.org/main/index.html#unnecessary_get_then_check
 [`unnecessary_join`]: https://clippy.rust-lang.org/main/index.html#unnecessary_join
 [`unnecessary_lazy_evaluations`]: https://clippy.rust-lang.org/main/index.html#unnecessary_lazy_evaluations
