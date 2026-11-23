@@ -326,7 +326,7 @@ impl<'a> PanicCall<'a> {
                     _ => Self::DefaultMessage,
                 }
             },
-            // The `assert_matches!` macro expand to use
+            // The `assert_matches!` macro expands to use
             // `core::panicking::assert_matches_failed(left_val, "pattern", None | Some(format_args!(..)))`
             sym::assert_matches_failed => {
                 let [_pat_str, msg_arg] = rest else {
