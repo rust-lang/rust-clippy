@@ -9,9 +9,10 @@ use rustc_span::Span;
 
 pub(super) fn check<'tcx>(cx: &LateContext<'tcx>, recv: &Expr<'tcx>, arg: &Expr<'tcx>, span: Span) {
     if let Some(def) = cx.typeck_results().expr_ty(recv).ty_adt_def()
-      && let Some(sym::Vec) = cx.tcx.get_diagnostic_name(def.did())
-      && let arg = expr_or_init(cx, arg)
-      && let Some(Constant::Int(0)) = ConstEvalCtxt::new(cx).eval(arg) {
+        && let Some(sym::Vec) = cx.tcx.get_diagnostic_name(def.did())
+        && let arg = expr_or_init(cx, arg)
+        && let Some(Constant::Int(0)) = ConstEvalCtxt::new(cx).eval(arg)
+    {
         span_lint_and_sugg(
             cx,
             UNNECESSARY_SPLIT_OFF,
