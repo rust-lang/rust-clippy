@@ -1,4 +1,5 @@
 use super::CONST_SIZE_WINDOWS;
+use clippy_utils::consts::{ConstEvalCtxt, Constant};
 use clippy_utils::diagnostics::span_lint_and_then;
 use clippy_utils::msrvs::Msrv;
 use clippy_utils::res::{MaybeDef as _, MaybeTypeckRes as _};
@@ -101,7 +102,12 @@ fn is_const_size_window<'tcx>(cx: &LateContext<'tcx>, expr: &Expr<'_>, size_arg:
         .map(Unnormalized::skip_normalization)
         .is_some_and(Ty::is_slice);
 
-    is_slice_method_call && is_const_param_evaluatable(cx.tcx, cx.typeck_results(), size_arg)
+    let is_non_zero_const_size = is_const_param_evaluatable(cx.tcx, cx.typeck_results(), size_arg)
+        && ConstEvalCtxt::new(cx)
+            .eval(size_arg)
+            .is_none_or(|size| size != Constant::Int(0));
+
+    is_slice_method_call && is_non_zero_const_size
 }
 
 fn compute_suggestion<'tcx>(

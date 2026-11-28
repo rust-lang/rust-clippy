@@ -25,6 +25,21 @@ fn slice_windows_variable_size(slice: &[u8], size: usize) {
     }
 }
 
+fn slice_windows_zero_size(slice: &[u8]) {
+    // would be invalid: `slice.array_windows::<0>()`
+    for window in slice.windows(0) {
+        println!("{:#?}", window);
+    }
+}
+
+fn slice_windows_const_zero_size(slice: &[u8]) {
+    const ZERO: usize = 0;
+    // would be invalid: `slice.array_windows::<ZERO>()`
+    for window in slice.windows(ZERO) {
+        println!("{:#?}", window);
+    }
+}
+
 fn slice_windows_fn_variable_size(slice: &[u8]) {
     // would be invalid: `vector.array_windows::<{ get_number() }>()`
     for window in slice.windows(get_number()) {
