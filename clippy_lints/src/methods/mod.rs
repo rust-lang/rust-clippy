@@ -4733,7 +4733,7 @@ declare_clippy_lint! {
 
 declare_clippy_lint! {
     /// ### What it does
-    /// Suggests using `drain(..).collect()` when a `split_off(0)` is being called on a `vec`.
+    /// Suggests using `drain(..).collect::Vec<_>>()` when a `split_off(0)` is being called on a `vec`.
     /// ### Why is this bad?
     /// Because splitting implies dividing the vec into two parts, so the modified vector being emptied could be unexpected.
     /// ### Example
@@ -4744,7 +4744,7 @@ declare_clippy_lint! {
     /// Use instead:
     /// ```no_run
     /// let mut vec = vec![1, 2, 3];
-    /// let vec1 = vec.drain(..).collect();
+    /// let vec1 = vec.drain(..).collect::<Vec<_>>();
     /// ```
     #[clippy::version = "1.102.0"]
     pub UNNECESSARY_SPLIT_OFF,
