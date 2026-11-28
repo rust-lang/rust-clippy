@@ -388,3 +388,14 @@ mod issue16096 {
         Some(t)
     }
 }
+
+// https://github.com/rust-lang/rust-clippy/issues/10893
+fn let_bound_clone_with_original_moved_later() {
+    let a = String::new();
+    {
+        let _a2 = a.clone();
+    }
+    {
+        let _a3 = a;
+    }
+}

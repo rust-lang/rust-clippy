@@ -410,10 +410,9 @@ fn visit_clone_usage(cloned: mir::Local, clone: mir::Local, mir: &mir::Body<'_>,
         CloneUsage {
             cloned_use_loc: cloned_use_locs.first().copied().into(),
             cloned_consume_or_mutate_loc: cloned_consume_or_mutate_locs.first().copied(),
-            // Consider non-temporary clones consumed.
-            // TODO: Actually check for mutation of non-temporaries.
             clone_consumed_or_mutated: mir.local_kind(clone) != mir::LocalKind::Temp
-                || !clone_consume_or_mutate_locs.is_empty(),
+                || !clone_consume_or_mutate_locs.is_empty()
+                || is_user_variable(mir, clone),
         }
     } else {
         CloneUsage {
@@ -422,4 +421,12 @@ fn visit_clone_usage(cloned: mir::Local, clone: mir::Local, mir: &mir::Body<'_>,
             clone_consumed_or_mutated: true,
         }
     }
+}
+
+/// Whether `local` is a variable from the source.
+fn is_user_variable(mir: &mir::Body<'_>, local: mir::Local) -> bool {
+    // `local_info` is cleared in `optimized_mir`, but debug info still lists these variables.
+    mir.var_debug_info
+        .iter()
+        .any(|info| matches!(info.value, mir::VarDebugInfoContents::Place(place) if place == local.into()))
 }
