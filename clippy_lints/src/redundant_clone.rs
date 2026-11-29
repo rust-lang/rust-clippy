@@ -8,7 +8,7 @@ use clippy_utils::{fn_has_unsatisfiable_clauses, sym};
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_errors::Applicability;
 use rustc_hir::intravisit::FnKind;
-use rustc_hir::{Body, Constness, ExprKind, FnDecl, def_id};
+use rustc_hir::{Body, Constness, ExprKind, FnDecl, HirId, def_id};
 use rustc_lint::{LateContext, LateLintPass, declare_lint_pass};
 use rustc_middle::mir;
 use rustc_middle::ty::{self, Ty};
@@ -210,46 +210,60 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                 clone_usage
             };
 
-            let span = terminator.source_info.span;
-            let scope = terminator.source_info.scope;
-            let node = mir.source_scopes[scope]
+            let hir_id = mir.source_scopes[terminator.source_info.scope]
                 .local_data
                 .as_ref()
                 .unwrap_crate_local()
                 .lint_root;
-
-            if let Some(snip) = span.get_text(cx)
-                && let Some(dot) = snip.rfind('.')
-            {
-                let sugg_span = span.with_lo(span.lo() + BytePos(u32::try_from(dot).unwrap()));
-                let mut app = Applicability::MaybeIncorrect;
-
-                let call_snip = &snip[dot + 1..];
-                // Machine applicable when `call_snip` looks like `foobar()`
-                if let Some(call_snip) = call_snip.strip_suffix("()").map(str::trim)
-                    && call_snip
-                        .as_bytes()
-                        .iter()
-                        .all(|b| b.is_ascii_alphabetic() || *b == b'_')
-                {
-                    app = Applicability::MachineApplicable;
-                }
-
-                span_lint_hir_and_then(cx, REDUNDANT_CLONE, node, sugg_span, "redundant clone", |diag| {
-                    diag.span_suggestion(sugg_span, "remove this", "", app);
-                    if clone_usage.cloned_use_loc.maybe_used() {
-                        diag.span_note(span, "cloned value is neither consumed nor mutated");
-                    } else {
-                        diag.span_note(
-                            span.with_hi(span.lo() + BytePos(u32::try_from(dot).unwrap())),
-                            "this value is dropped without further use",
-                        );
-                    }
-                });
-            } else {
-                span_lint_hir(cx, REDUNDANT_CLONE, node, span, "redundant clone");
-            }
+            emit(
+                cx,
+                terminator.source_info.span,
+                Lint {
+                    hir_id,
+                    cloned_used: clone_usage.cloned_use_loc.maybe_used(),
+                },
+            );
         }
+    }
+}
+
+/// Where to lint and which note to add.
+struct Lint {
+    hir_id: HirId,
+    cloned_used: bool,
+}
+
+fn emit(cx: &LateContext<'_>, span: Span, Lint { hir_id, cloned_used }: Lint) {
+    if let Some(snip) = span.get_text(cx)
+        && let Some(dot) = snip.rfind('.')
+    {
+        let sugg_span = span.with_lo(span.lo() + BytePos(u32::try_from(dot).unwrap()));
+        let mut app = Applicability::MaybeIncorrect;
+
+        let call_snip = &snip[dot + 1..];
+        // Machine applicable when `call_snip` looks like `foobar()`
+        if let Some(call_snip) = call_snip.strip_suffix("()").map(str::trim)
+            && call_snip
+                .as_bytes()
+                .iter()
+                .all(|b| b.is_ascii_alphabetic() || *b == b'_')
+        {
+            app = Applicability::MachineApplicable;
+        }
+
+        span_lint_hir_and_then(cx, REDUNDANT_CLONE, hir_id, sugg_span, "redundant clone", |diag| {
+            diag.span_suggestion(sugg_span, "remove this", "", app);
+            if cloned_used {
+                diag.span_note(span, "cloned value is neither consumed nor mutated");
+            } else {
+                diag.span_note(
+                    span.with_hi(span.lo() + BytePos(u32::try_from(dot).unwrap())),
+                    "this value is dropped without further use",
+                );
+            }
+        });
+    } else {
+        span_lint_hir(cx, REDUNDANT_CLONE, hir_id, span, "redundant clone");
     }
 }
 
