@@ -11,7 +11,7 @@ use rustc_ast::LitKind;
 use rustc_data_structures::packed::Pu128;
 use rustc_errors::Applicability;
 use rustc_hir::def_id::DefId;
-use rustc_hir::{Expr, ExprKind, QPath, UnOp};
+use rustc_hir::{Expr, ExprKind, UnOp};
 use rustc_lint::LateContext;
 use rustc_middle::ty::{AssocTag, EarlyBinder, Ty, Unnormalized};
 use rustc_span::{Span, Symbol};
@@ -118,10 +118,10 @@ fn compute_suggestion<'tcx>(
     let recv_snippet = snippet_opt(cx, recv.span.source_callsite())?;
     let size_arg_snippet = snippet_opt(cx, size_arg.span.source_callsite())?;
 
-    let size_generic_const_arg = if expr_needs_braces_in_const_arg(size_arg) {
-        format!("{{ {size_arg_snippet} }}")
-    } else {
+    let size_generic_const_arg = if is_non_macro_literal(size_arg) {
         size_arg_snippet
+    } else {
+        format!("{{ {size_arg_snippet} }}")
     };
 
     let is_ucfs_required = is_array_windows_method_call_ambiguous(cx, recv);
@@ -211,13 +211,8 @@ fn build_destructured_array(cx: &LateContext<'_>, size_arg: &Expr<'_>) -> Option
     Some(destructured_array)
 }
 
-fn expr_needs_braces_in_const_arg(expr: &Expr<'_>) -> bool {
-    expr.span.from_expansion()
-        || match &expr.kind {
-            ExprKind::Lit(_) => false,
-            ExprKind::Path(QPath::Resolved(None, path)) => path.segments.len() != 1 || path.segments[0].args.is_some(),
-            _ => true,
-        }
+fn is_non_macro_literal(expr: &Expr<'_>) -> bool {
+    !expr.span.from_expansion() && matches!(&expr.kind, ExprKind::Lit(_))
 }
 
 /// We are overly careful with this check: we allow FP because our goal is never allowing FN.
