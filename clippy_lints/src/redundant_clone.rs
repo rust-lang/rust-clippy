@@ -78,14 +78,17 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
         } else {
             cx.tcx.optimized_mir(def_id.to_def_id())
         };
+        check_mir(cx, mir);
+    }
+}
 
-        let mut possible_borrower = PossibleBorrowerMap::new(cx, mir);
-        for (bb, bbdata) in mir.basic_blocks.iter_enumerated() {
-            if let Some(call) = CloneCall::from_terminator(cx, mir, bbdata.terminator())
-                && let Some(lint) = check_clone_call(cx, mir, &mut possible_borrower, bb, bbdata, call)
-            {
-                emit(cx, call.span, lint);
-            }
+fn check_mir<'tcx>(cx: &LateContext<'tcx>, mir: &mir::Body<'tcx>) {
+    let mut possible_borrower = PossibleBorrowerMap::new(cx, mir);
+    for (bb, bbdata) in mir.basic_blocks.iter_enumerated() {
+        if let Some(call) = CloneCall::from_terminator(cx, mir, bbdata.terminator())
+            && let Some(lint) = check_clone_call(cx, mir, &mut possible_borrower, bb, bbdata, call)
+        {
+            emit(cx, call.span, lint);
         }
     }
 }
@@ -93,7 +96,7 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
 /// Checks whether the copy of `call` in `bb` is redundant.
 fn check_clone_call<'tcx>(
     cx: &LateContext<'tcx>,
-    mir: &'tcx mir::Body<'tcx>,
+    mir: &mir::Body<'tcx>,
     possible_borrower: &mut PossibleBorrowerMap<'_, 'tcx>,
     bb: mir::BasicBlock,
     bbdata: &mir::BasicBlockData<'tcx>,
@@ -224,8 +227,8 @@ struct CloneCall {
 impl CloneCall {
     fn from_terminator<'tcx>(
         cx: &LateContext<'tcx>,
-        mir: &'tcx mir::Body<'tcx>,
-        terminator: &'tcx mir::Terminator<'tcx>,
+        mir: &mir::Body<'tcx>,
+        terminator: &mir::Terminator<'tcx>,
     ) -> Option<Self> {
         if terminator.source_info.span.from_expansion() {
             return None;
@@ -326,8 +329,8 @@ fn contains_clone_like_call(body: &Body<'_>) -> bool {
 /// If `kind` is `y = func(x: &T)` where `T: !Copy`, returns `(DefId of func, x, T, y)`.
 fn is_call_with_ref_arg<'tcx>(
     cx: &LateContext<'tcx>,
-    mir: &'tcx mir::Body<'tcx>,
-    kind: &'tcx mir::TerminatorKind<'tcx>,
+    mir: &mir::Body<'tcx>,
+    kind: &mir::TerminatorKind<'tcx>,
 ) -> Option<(def_id::DefId, mir::Local, Ty<'tcx>, mir::Local)> {
     if let mir::TerminatorKind::Call {
         func,
