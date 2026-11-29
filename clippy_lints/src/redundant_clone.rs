@@ -81,43 +81,27 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
         };
 
         let mut possible_borrower = PossibleBorrowerMap::new(cx, mir);
-
         for (bb, bbdata) in mir.basic_blocks.iter_enumerated() {
             let terminator = bbdata.terminator();
 
-            if terminator.source_info.span.from_expansion() {
+            let Some(CloneCall {
+                span,
+                arg,
+                clone_ret,
+                from,
+            }) = CloneCall::from_terminator(cx, mir, terminator)
+            else {
                 continue;
-            }
+            };
 
             // Give up on loops
             if terminator.successors().any(|s| s == bb) {
                 continue;
             }
 
-            let Some((fn_def_id, arg, arg_ty, clone_ret)) = is_call_with_ref_arg(cx, mir, &terminator.kind) else {
-                continue;
-            };
-
-            let fn_name = cx.tcx.get_diagnostic_name(fn_def_id);
-
-            let from_borrow = cx.tcx.lang_items().get(LangItem::CloneFn) == Some(fn_def_id)
-                || fn_name == Some(sym::to_owned_method)
-                || (fn_name == Some(sym::to_string_method) && arg_ty.is_lang_item(cx, LangItem::String));
-
-            let from_deref = !from_borrow && matches!(fn_name, Some(sym::path_to_pathbuf | sym::os_str_to_os_string));
-
-            if !from_borrow && !from_deref {
-                continue;
-            }
-
-            if let ty::Adt(def, _) = arg_ty.kind()
-                && def.is_manually_drop()
-            {
-                continue;
-            }
-
             // `{ arg = &cloned; clone(move arg); }` or `{ arg = &cloned; to_path_buf(arg); }`
-            let Some((cloned, cannot_move_out)) = find_stmt_assigns_to(cx, mir, arg, from_borrow, bb) else {
+            let Some((cloned, cannot_move_out)) = find_stmt_assigns_to(cx, mir, arg, from == ClonedFrom::Borrow, bb)
+            else {
                 continue;
             };
 
@@ -127,62 +111,65 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
             };
 
             // `Local` to be cloned, and a local of `clone` call's destination
-            let (local, ret_local) = if from_borrow {
-                // `res = clone(arg)` can be turned into `res = move arg;`
-                // if `arg` is the only borrow of `cloned` at this point.
+            let (local, ret_local) = match from {
+                ClonedFrom::Borrow => {
+                    // `res = clone(arg)` can be turned into `res = move arg;`
+                    // if `arg` is the only borrow of `cloned` at this point.
 
-                if cannot_move_out || !possible_borrower.only_borrowers(&[arg], cloned, loc) {
-                    continue;
-                }
+                    if cannot_move_out || !possible_borrower.only_borrowers(&[arg], cloned, loc) {
+                        continue;
+                    }
 
-                (cloned, clone_ret)
-            } else {
-                // `arg` is a reference as it is `.deref()`ed in the previous block.
-                // Look into the predecessor block and find out the source of deref.
+                    (cloned, clone_ret)
+                },
+                ClonedFrom::Deref => {
+                    // `arg` is a reference as it is `.deref()`ed in the previous block.
+                    // Look into the predecessor block and find out the source of deref.
 
-                let ps = &mir.basic_blocks.predecessors()[bb];
-                if ps.len() != 1 {
-                    continue;
-                }
-                let pred_terminator = mir[ps[0]].terminator();
+                    let ps = &mir.basic_blocks.predecessors()[bb];
+                    if ps.len() != 1 {
+                        continue;
+                    }
+                    let pred_terminator = mir[ps[0]].terminator();
 
-                // receiver of the `deref()` call
-                let (pred_arg, deref_clone_ret) = if let Some((pred_fn_def_id, pred_arg, pred_arg_ty, res)) =
-                    is_call_with_ref_arg(cx, mir, &pred_terminator.kind)
-                    && res == cloned
-                    && cx.tcx.is_diagnostic_item(sym::deref_method, pred_fn_def_id)
-                    && let ty::Adt(pred_arg_def, _) = pred_arg_ty.kind()
-                    && let Some(pred_arg_name) = cx.tcx.get_diagnostic_name(pred_arg_def.did())
-                    && matches!(pred_arg_name, sym::PathBuf | sym::OsString)
-                {
-                    (pred_arg, res)
-                } else {
-                    continue;
-                };
+                    // receiver of the `deref()` call
+                    let (pred_arg, deref_clone_ret) = if let Some((pred_fn_def_id, pred_arg, pred_arg_ty, res)) =
+                        is_call_with_ref_arg(cx, mir, &pred_terminator.kind)
+                        && res == cloned
+                        && cx.tcx.is_diagnostic_item(sym::deref_method, pred_fn_def_id)
+                        && let ty::Adt(pred_arg_def, _) = pred_arg_ty.kind()
+                        && let Some(pred_arg_name) = cx.tcx.get_diagnostic_name(pred_arg_def.did())
+                        && matches!(pred_arg_name, sym::PathBuf | sym::OsString)
+                    {
+                        (pred_arg, res)
+                    } else {
+                        continue;
+                    };
 
-                let Some((local, cannot_move_out)) = find_stmt_assigns_to(cx, mir, pred_arg, true, ps[0]) else {
-                    continue;
-                };
-                let loc = mir::Location {
-                    block: bb,
-                    statement_index: mir.basic_blocks[bb].statements.len(),
-                };
+                    let Some((local, cannot_move_out)) = find_stmt_assigns_to(cx, mir, pred_arg, true, ps[0]) else {
+                        continue;
+                    };
+                    let loc = mir::Location {
+                        block: bb,
+                        statement_index: mir.basic_blocks[bb].statements.len(),
+                    };
 
-                // This can be turned into `res = move local` if `arg` and `cloned` are not borrowed
-                // at the last statement:
-                //
-                // ```
-                // pred_arg = &local;
-                // cloned = deref(pred_arg);
-                // arg = &cloned;
-                // StorageDead(pred_arg);
-                // res = to_path_buf(cloned);
-                // ```
-                if cannot_move_out || !possible_borrower.only_borrowers(&[arg, cloned], local, loc) {
-                    continue;
-                }
+                    // This can be turned into `res = move local` if `arg` and `cloned` are not borrowed
+                    // at the last statement:
+                    //
+                    // ```
+                    // pred_arg = &local;
+                    // cloned = deref(pred_arg);
+                    // arg = &cloned;
+                    // StorageDead(pred_arg);
+                    // res = to_path_buf(cloned);
+                    // ```
+                    if cannot_move_out || !possible_borrower.only_borrowers(&[arg, cloned], local, loc) {
+                        continue;
+                    }
 
-                (local, deref_clone_ret)
+                    (local, deref_clone_ret)
+                },
             };
 
             let clone_usage = if local == ret_local {
@@ -217,7 +204,7 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                 .lint_root;
             emit(
                 cx,
-                terminator.source_info.span,
+                span,
                 Lint {
                     hir_id,
                     cloned_used: clone_usage.cloned_use_loc.maybe_used(),
@@ -225,6 +212,61 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
             );
         }
     }
+}
+
+/// A clone-like call `clone_ret = f(arg)`.
+#[derive(Clone, Copy)]
+struct CloneCall {
+    span: Span,
+    arg: mir::Local,
+    clone_ret: mir::Local,
+    from: ClonedFrom,
+}
+
+impl CloneCall {
+    fn from_terminator<'tcx>(
+        cx: &LateContext<'tcx>,
+        mir: &'tcx mir::Body<'tcx>,
+        terminator: &'tcx mir::Terminator<'tcx>,
+    ) -> Option<Self> {
+        if terminator.source_info.span.from_expansion() {
+            return None;
+        }
+        let (fn_def_id, arg, arg_ty, clone_ret) = is_call_with_ref_arg(cx, mir, &terminator.kind)?;
+        if let ty::Adt(def, _) = arg_ty.kind()
+            && def.is_manually_drop()
+        {
+            return None;
+        }
+
+        let fn_name = cx.tcx.get_diagnostic_name(fn_def_id);
+        let from = if cx.tcx.lang_items().get(LangItem::CloneFn) == Some(fn_def_id)
+            || fn_name == Some(sym::to_owned_method)
+            || (fn_name == Some(sym::to_string_method) && arg_ty.is_lang_item(cx, LangItem::String))
+        {
+            ClonedFrom::Borrow
+        } else if matches!(fn_name, Some(sym::path_to_pathbuf | sym::os_str_to_os_string)) {
+            ClonedFrom::Deref
+        } else {
+            return None;
+        };
+
+        Some(Self {
+            span: terminator.source_info.span,
+            arg,
+            clone_ret,
+            from,
+        })
+    }
+}
+
+/// How `arg` refers to the cloned value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ClonedFrom {
+    /// `clone`, `to_owned` or `String::to_string`: `arg = &cloned`.
+    Borrow,
+    /// `to_path_buf` or `to_os_string`: `arg` comes from `deref()` on a `PathBuf` or `OsString`.
+    Deref,
 }
 
 /// Where to lint and which note to add.
