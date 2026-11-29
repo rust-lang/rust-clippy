@@ -130,3 +130,18 @@ fn main() {
     let g = G;
     g.to_string::<1>();
 }
+
+// Issue #4396: the shadowing is intentional when `Display` delegates to the inherent method.
+struct K;
+
+impl K {
+    fn to_string(&self) -> String {
+        "K.to_string()".to_string()
+    }
+}
+
+impl fmt::Display for K {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.to_string())
+    }
+}
