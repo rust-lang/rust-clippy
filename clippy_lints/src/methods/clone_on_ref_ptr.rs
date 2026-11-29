@@ -1,9 +1,10 @@
 use clippy_utils::diagnostics::span_lint_and_then;
+use clippy_utils::std_or_alloc;
 use clippy_utils::sugg::Sugg;
 use clippy_utils::ty::peel_and_count_ty_refs;
 use rustc_errors::Applicability;
 use rustc_hir as hir;
-use rustc_lint::{LateContext, std_or_core};
+use rustc_lint::LateContext;
 use rustc_middle::ty::{self, IsSuggestable as _};
 use rustc_span::symbol::sym;
 
@@ -16,18 +17,14 @@ pub(super) fn check(cx: &LateContext<'_>, expr: &hir::Expr<'_>, receiver: &hir::
     if let ty::Adt(adt, subst) = receiver_ty_peeled.kind()
         && let Some(name) = cx.tcx.get_diagnostic_name(adt.did())
     {
-        let top_crate = match std_or_core(cx) {
-            Some("std") => "std",
-            Some("core") => "alloc",
-            _ => return,
-        };
         let caller_type = match name {
-            sym::Rc => format!("{top_crate}::rc::Rc"),
-            sym::Arc => format!("{top_crate}::sync::Arc"),
-            sym::RcWeak => format!("{top_crate}::rc::Weak"),
-            sym::ArcWeak => format!("{top_crate}::sync::Weak"),
+            sym::Rc => "rc::Rc",
+            sym::Arc => "sync::Arc",
+            sym::RcWeak => "rc::Weak",
+            sym::ArcWeak => "sync::Weak",
             _ => return,
         };
+        let Some(top_crate) = std_or_alloc(cx) else { return };
         span_lint_and_then(
             cx,
             CLONE_ON_REF_PTR,
@@ -48,14 +45,14 @@ pub(super) fn check(cx: &LateContext<'_>, expr: &hir::Expr<'_>, receiver: &hir::
                     diag.span_suggestion(
                         expr.span,
                         "try",
-                        format!("{caller_type}::<{generic}>::clone({sugg})"),
+                        format!("{top_crate}::{caller_type}::<{generic}>::clone({sugg})"),
                         app,
                     );
                 } else {
                     diag.span_suggestion(
                         expr.span,
                         "try",
-                        format!("{caller_type}::</* generic */>::clone({sugg})"),
+                        format!("{top_crate}::{caller_type}::</* generic */>::clone({sugg})"),
                         Applicability::HasPlaceholders,
                     );
                 }
