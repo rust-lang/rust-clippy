@@ -1,0 +1,23 @@
+error: 
+  --> tests/ui/manual_bool_toggle.rs:5:5
+   |
+LL |     some_bool = !some_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^ help: : `some_bool.toggle()`
+   |
+   = note: `-D clippy::manual-bool-toggle` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_bool_toggle)]`
+
+error: 
+  --> tests/ui/manual_bool_toggle.rs:9:5
+   |
+LL |     *foofoo = !*foofoo;
+   |     ^^^^^^^^^^^^^^^^^^ help: : `foofoo.toggle()`
+
+error: 
+  --> tests/ui/manual_bool_toggle.rs:16:5
+   |
+LL |     some_bool = !some_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^ help: : `some_bool.toggle()`
+
+error: aborting due to 3 previous errors
+
