@@ -64,5 +64,35 @@ error: draining all elements of a collection into a new collection of the same t
 LL |     b.drain(..).collect()
    |     ^^^^^^^^^^^^^^^^^^^^^ help: use `mem::take` to avoid creating a new allocation: `std::mem::take(b)`
 
-error: aborting due to 10 previous errors
+error: unnecessary `split_off(0)`
+  --> tests/ui/drain_collect.rs:92:24
+   |
+LL |     let vec2: Vec<_> = vec1.split_off(0);
+   |                        ^^^^^^^^^^^^^^^^^ help: use: `std::mem::take(&mut vec1)`
+
+error: unnecessary `split_off(0)`
+  --> tests/ui/drain_collect.rs:98:24
+   |
+LL |     let vec4: Vec<_> = vec1.split_off(ZERO);
+   |                        ^^^^^^^^^^^^^^^^^^^^ help: use: `std::mem::take(&mut vec1)`
+
+error: unnecessary `split_off(0)`
+  --> tests/ui/drain_collect.rs:101:24
+   |
+LL |     let vec5: Vec<_> = vec1.split_off(const { 0 });
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: use: `std::mem::take(&mut vec1)`
+
+error: unnecessary `split_off(0)`
+  --> tests/ui/drain_collect.rs:105:24
+   |
+LL |     let vec6: Vec<_> = vec1.split_off(zero);
+   |                        ^^^^^^^^^^^^^^^^^^^^ help: use: `std::mem::take(&mut vec1)`
+
+error: unnecessary `split_off(0)`
+  --> tests/ui/drain_collect.rs:112:16
+   |
+LL |     let vec6 = vec1.split_off(zero);
+   |                ^^^^^^^^^^^^^^^^^^^^ help: use: `std::mem::take(&mut vec1)`
+
+error: aborting due to 15 previous errors
 

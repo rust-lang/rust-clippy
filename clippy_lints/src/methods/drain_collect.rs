@@ -1,8 +1,9 @@
 use crate::methods::DRAIN_COLLECT;
+use clippy_utils::consts::{ConstEvalCtxt, Constant};
 use clippy_utils::diagnostics::span_lint_and_sugg;
 use clippy_utils::res::{MaybeDef as _, MaybeResPath as _};
 use clippy_utils::source::snippet;
-use clippy_utils::{is_full_collection_range, sym};
+use clippy_utils::{expr_or_init, is_full_collection_range, sym};
 use rustc_errors::Applicability;
 use rustc_hir::Expr;
 use rustc_lint::{LateContext, std_or_core};
@@ -39,6 +40,33 @@ pub(super) fn check(cx: &LateContext<'_>, arg: Option<&Expr<'_>>, expr: &Expr<'_
             "use `mem::take` to avoid creating a new allocation",
             sugg,
             Applicability::MachineApplicable,
+        );
+    }
+}
+
+pub(super) fn check_split_off<'tcx>(
+    cx: &LateContext<'tcx>,
+    expr: &Expr<'tcx>,
+    arg: &Expr<'tcx>,
+    recv: &Expr<'tcx>,
+    // span: Span,
+) {
+    if let Some(def) = cx.typeck_results().expr_ty(recv).ty_adt_def()
+        && let Some(sym::Vec) = cx.tcx.get_diagnostic_name(def.did())
+        && let arg = expr_or_init(cx, arg)
+        && let Some(Constant::Int(0)) = ConstEvalCtxt::new(cx).eval(arg)
+    {
+        let recv = snippet(cx, recv.span, "<expr>");
+        let sugg = format!("std::mem::take(&mut {recv})");
+
+        span_lint_and_sugg(
+            cx,
+            DRAIN_COLLECT,
+            expr.span,
+            "unnecessary `split_off(0)`",
+            "use",
+            sugg,
+            Applicability::MaybeIncorrect,
         );
     }
 }
