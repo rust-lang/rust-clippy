@@ -215,6 +215,31 @@ fn param_certainty(cx: &LateContext<'_>, param: &Param<'_>) -> Certainty {
         .map_or(Certainty::Uncertain, |(_, ty)| type_certainty(cx, ty).clear_def_id())
 }
 
+/// Returns the type certainty of the local binding `hir_id`.
+fn path_segment_local_certainty(cx: &LateContext<'_>, resolves_to_type: bool, hir_id: HirId) -> Certainty {
+    // `get_parent` because `hir_id` refers to a `Pat`, and we're interested in the node containing the `Pat`.
+    match cx.tcx.parent_hir_node(hir_id) {
+        // A parameter's type is not always certain, as it may come from an untyped closure definition,
+        // or from a wildcard in a typed closure definition.
+        Node::Param(param) => param_certainty(cx, param),
+        // A local's type is certain if its type annotation is certain or it has an initializer whose
+        // type is certain.
+        Node::LetStmt(local) => {
+            let lhs = local.ty.map_or(Certainty::Uncertain, |ty| type_certainty(cx, ty));
+            let rhs = local
+                .init
+                .map_or(Certainty::Uncertain, |init| expr_type_certainty(cx, init, false));
+            let certainty = lhs.join(rhs);
+            if resolves_to_type {
+                certainty
+            } else {
+                certainty.clear_def_id()
+            }
+        },
+        _ => Certainty::Uncertain,
+    }
+}
+
 fn path_segment_certainty(
     cx: &LateContext<'_>,
     parent_certainty: Certainty,
@@ -265,27 +290,7 @@ fn path_segment_certainty(
             Certainty::Certain(None)
         },
 
-        // `get_parent` because `hir_id` refers to a `Pat`, and we're interested in the node containing the `Pat`.
-        Res::Local(hir_id) => match cx.tcx.parent_hir_node(hir_id) {
-            // A parameter's type is not always certain, as it may come from an untyped closure definition,
-            // or from a wildcard in a typed closure definition.
-            Node::Param(param) => param_certainty(cx, param),
-            // A local's type is certain if its type annotation is certain or it has an initializer whose
-            // type is certain.
-            Node::LetStmt(local) => {
-                let lhs = local.ty.map_or(Certainty::Uncertain, |ty| type_certainty(cx, ty));
-                let rhs = local
-                    .init
-                    .map_or(Certainty::Uncertain, |init| expr_type_certainty(cx, init, false));
-                let certainty = lhs.join(rhs);
-                if resolves_to_type {
-                    certainty
-                } else {
-                    certainty.clear_def_id()
-                }
-            },
-            _ => Certainty::Uncertain,
-        },
+        Res::Local(hir_id) => path_segment_local_certainty(cx, resolves_to_type, hir_id),
 
         _ => Certainty::Uncertain,
     };
