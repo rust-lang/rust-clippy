@@ -24,3 +24,6 @@ tar = "0.4.45"
 toml = "1.1"
 ureq = { version = "2.2", features = ["json"] }
 walkdir = "2.3"
+
+[lints]
+# TODO: Inherit after the first workspace PR is merged

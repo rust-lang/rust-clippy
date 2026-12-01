@@ -107,7 +107,7 @@ impl ParsedLints<'_> {
         updater.update_file_checked(
             "cargo dev update_lints",
             update_mode,
-            "tests/ui/deprecated.rs",
+            "clippy/tests/ui/deprecated.rs",
             &mut |_, src, dst| {
                 dst.push_str(GENERATED_FILE_COMMENT);
                 for &(lint, _) in &deprecated {
@@ -120,7 +120,7 @@ impl ParsedLints<'_> {
         updater.update_file_checked(
             "cargo dev update_lints",
             update_mode,
-            "tests/ui/rename.rs",
+            "clippy/tests/ui/rename.rs",
             &mut move |_, src, dst| {
                 let mut seen_lints = HashSet::new();
                 dst.push_str(GENERATED_FILE_COMMENT);

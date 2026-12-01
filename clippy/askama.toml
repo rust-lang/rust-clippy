@@ -1,3 +1,3 @@
 [general]
-dirs = ["util/gh-pages/"]
+dirs = ["../util/gh-pages/"]
 whitespace = "suppress"

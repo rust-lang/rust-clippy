@@ -16,6 +16,9 @@ opener = "0.8"
 rustc-literal-escaper = "0.0.8"
 walkdir = "2.3"
 
+[lints]
+workspace = true
+
 [package.metadata.rust-analyzer]
 # This package uses #[feature(rustc_private)]
 rustc_private = true

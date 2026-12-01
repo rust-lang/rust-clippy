@@ -29,9 +29,8 @@ default-features = false
 # preserve_order keeps diagnostic output in file order
 features = ["parse", "preserve_order"]
 
-[lints.rust.unexpected_cfgs]
-level = "warn"
-check-cfg = ['cfg(bootstrap)']
+[lints]
+workspace = true
 
 [package.metadata.rust-analyzer]
 # This crate uses #[feature(rustc_private)]

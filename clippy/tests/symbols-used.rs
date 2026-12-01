@@ -12,7 +12,7 @@ use std::fs;
 use regex::Regex;
 use walkdir::{DirEntry, WalkDir};
 
-const SYM_FILE: &str = "clippy_utils/src/sym.rs";
+const SYM_FILE: &str = "../clippy_utils/src/sym.rs";
 
 type Result<T, E = AnyError> = std::result::Result<T, E>;
 type AnyError = Box<dyn std::error::Error>;
@@ -41,7 +41,7 @@ fn all_symbols_are_used() -> Result<()> {
     // Remove symbols used as `sym::*`.
     let used_re = Regex::new(r"\bsym::(\w+)\b").unwrap();
     let rs_ext = OsStr::new("rs");
-    for dir in ["clippy_lints", "clippy_lints_internal", "clippy_utils", "src"] {
+    for dir in ["../clippy_lints", "../clippy_lints_internal", "../clippy_utils", "src"] {
         for file in WalkDir::new(dir)
             .into_iter()
             .flatten()
@@ -57,8 +57,8 @@ fn all_symbols_are_used() -> Result<()> {
     // Remove symbols used as part of paths.
     let paths_re = Regex::new(r"path!\(([\w:]+)\)").unwrap();
     for path in [
-        "clippy_utils/src/paths.rs",
-        "clippy_lints_internal/src/internal_paths.rs",
+        "../clippy_utils/src/paths.rs",
+        "../clippy_lints_internal/src/internal_paths.rs",
     ] {
         for cap in paths_re.captures_iter(&fs::read_to_string(path)?) {
             for sym in cap[1].split("::") {
