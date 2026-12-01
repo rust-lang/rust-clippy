@@ -220,44 +220,38 @@ fn param_certainty(cx: &LateContext<'_>, param: &Param<'_>) -> Certainty {
 /// Returns the type certainty of the local binding `hir_id`.
 fn path_segment_local_certainty(cx: &LateContext<'_>, resolves_to_type: bool, hir_id: HirId) -> Certainty {
     // `hir_id` is a binding `Pat`. Walk up to the `Param`/`LetStmt`, recording tuple indices, then follow
-    // them down the initializer, e.g. `3_u32` for `a` in `let (a, b) = (3_u32, 5)`.
+    // them down the initializer, e.g. `3_u32` for `a` in `let (a, b) = (3_u32, 5)`. If a step reaches a
+    // non-tuple expression (e.g. `pair`), its certainty is used: a certain tuple has certain elements.
     let mut child_id = hir_id;
     let mut path = Vec::new(); // (index, from_start)
-    let mut is_valid_path = true;
-    let mut node = cx.tcx.parent_hir_node(hir_id);
+    let mut node = None;
     for (parent_id, parent) in cx.tcx.hir_parent_iter(hir_id) {
-        match parent {
-            Node::Pat(pat) => {
-                if is_valid_path
-                    && let PatKind::Tuple(pats, dotdot) = pat.kind
-                    && let Some(i) = pats.iter().position(|n| n.hir_id == child_id)
+        if let Node::Pat(pat) = parent {
+            if let PatKind::Tuple(pats, dotdot) = pat.kind
+                && let Some(i) = pats.iter().position(|n| n.hir_id == child_id)
+            {
+                // if position is after '..', index is calculated from the end
+                let (index, from_start) = if let Some(d) = dotdot.as_opt_usize()
+                    && i >= d
                 {
-                    // if position is after '..', index is calculated from the end
-                    let (index, from_start) = if let Some(d) = dotdot.as_opt_usize()
-                        && i >= d
-                    {
-                        (pats.len() - i, false)
-                    } else {
-                        (i, true)
-                    };
-
-                    path.push((index, from_start));
-                    child_id = parent_id;
+                    (pats.len() - i, false)
                 } else {
-                    is_valid_path = false;
-                }
-            },
-            Node::PatField(..) => {},
-            _ => {
-                node = parent;
-                break;
-            },
+                    (i, true)
+                };
+
+                path.push((index, from_start));
+                child_id = parent_id;
+            } else {
+                // keep non-tuple patterns uncertain
+                return Certainty::Uncertain;
+            }
+        } else {
+            node = Some(parent);
+            break;
         }
     }
 
-    if !is_valid_path {
-        return Certainty::Uncertain;
-    }
+    let Some(node) = node else { return Certainty::Uncertain };
 
     match node {
         Node::Param(param) => param_certainty(cx, param),
@@ -268,22 +262,20 @@ fn path_segment_local_certainty(cx: &LateContext<'_>, resolves_to_type: bool, hi
             let rhs = local.init.map_or(Certainty::Uncertain, |init| {
                 let mut target = init;
                 while let Some((index, from_start)) = path.pop() {
-                    if let ExprKind::Tup(exprs) = target.kind {
-                        let normalized_index = if from_start {
-                            Some(index)
-                        } else {
-                            exprs.len().checked_sub(index)
-                        };
-                        if let Some(i) = normalized_index
-                            && let Some(expr) = exprs.get(i)
-                        {
-                            target = expr;
-                        } else {
-                            target = init;
-                            break;
-                        }
+                    // Not a tuple literal (e.g. `pair`) - use this expression's certainty.
+                    let ExprKind::Tup(exprs) = target.kind else { break };
+                    let normalized_index = if from_start {
+                        Some(index)
                     } else {
-                        target = init;
+                        exprs.len().checked_sub(index)
+                    };
+
+                    if let Some(i) = normalized_index
+                        && let Some(expr) = exprs.get(i)
+                    {
+                        target = expr;
+                    } else {
+                        // Shouldn't be possible in valid code
                         break;
                     }
                 }

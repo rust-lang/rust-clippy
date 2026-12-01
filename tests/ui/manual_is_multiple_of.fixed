@@ -129,18 +129,66 @@ fn issue16537(v: u64) {
 }
 
 fn issue18110() {
+    // tuple
     let (a, b) = (1_u32, 2);
-    let (c, (d, e)) = (3_u32, (4, 5)); // nesting
-    let (f, .., g) = (6_u32, 7, 8); // certain type before ..
-    let (h, .., i) = (9, 10, 11_u32); // certain type after ..
-
     let _ = a.is_multiple_of(b); //~ manual_is_multiple_of
-    let _ = c.is_multiple_of(d); //~ manual_is_multiple_of
-    let _ = f.is_multiple_of(g); //~ manual_is_multiple_of
-    let _ = i.is_multiple_of(h); //~ manual_is_multiple_of
-
     let _ = b % a == 0;
+
+    // nesting
+    let (c, (d, e)) = (1_u32, (2, 3));
+    let _ = c.is_multiple_of(d); //~ manual_is_multiple_of
     let _ = d % e == 0;
+
+    // certain type before ..
+    let (f, .., g) = (1_u32, 2, 3);
+    let _ = f.is_multiple_of(g); //~ manual_is_multiple_of
     let _ = g % f == 0;
+
+    // certain type after ..
+    let (h, .., i) = (1, 2, 3_u32);
+    let _ = i.is_multiple_of(h); //~ manual_is_multiple_of
     let _ = h % i == 0;
+
+    // variable with explicit type
+    let pair: (u32, u32) = (1, 2);
+    let ((j, k), l) = (pair, 3);
+    let _ = j.is_multiple_of(k); //~ manual_is_multiple_of
+    let _ = k.is_multiple_of(j); //~ manual_is_multiple_of
+    let _ = j.is_multiple_of(l); //~ manual_is_multiple_of
+    let _ = k.is_multiple_of(l); //~ manual_is_multiple_of
+    let _ = l % j == 0;
+    let _ = l % k == 0;
+
+    // function
+    fn make_pair() -> (u32, u32) {
+        (1, 2)
+    }
+    let ((m, n), o) = (make_pair(), 3);
+    let _ = m.is_multiple_of(n); //~ manual_is_multiple_of
+    let _ = n.is_multiple_of(m); //~ manual_is_multiple_of
+    let _ = m.is_multiple_of(o); //~ manual_is_multiple_of
+    let _ = n.is_multiple_of(o); //~ manual_is_multiple_of
+    let _ = o % m == 0;
+    let _ = o % n == 0;
+
+    // ref
+    let ((p, q), r) = (&pair, 3);
+    let _ = p.is_multiple_of(*q); //~ manual_is_multiple_of
+    let _ = q.is_multiple_of(*p); //~ manual_is_multiple_of
+    let _ = p.is_multiple_of(r); //~ manual_is_multiple_of
+    let _ = q.is_multiple_of(r); //~ manual_is_multiple_of
+    let _ = r % p == 0;
+    let _ = r % q == 0;
+
+    // tuple params
+    fn tuple_param((a, b): (u32, u32)) -> bool {
+        a.is_multiple_of(b) //~ manual_is_multiple_of
+    }
+    tuple_param((1, 2));
+
+    // closures
+    let s = |(x, y): (u32, u32)| x.is_multiple_of(y); //~ manual_is_multiple_of
+    let t = |(x, y)| x % y == 0;
+    s((1, 2));
+    t((1, 2));
 }
