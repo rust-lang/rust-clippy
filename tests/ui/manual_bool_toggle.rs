@@ -10,6 +10,15 @@ fn main() {
     //~^ manual_bool_toggle
 }
 
+fn side_effect(value: &mut bool) -> &mut bool {
+    println!("side effect");
+    value
+}
+
+fn should_not_lint_side_effect(value: &mut bool) {
+    *side_effect(value) = !*side_effect(value);
+}
+
 #[clippy::msrv = "1.100.0"]
 fn msrv_1_100() {
     let mut some_bool = true;
