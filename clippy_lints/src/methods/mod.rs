@@ -148,6 +148,7 @@ mod unnecessary_map_or;
 mod unnecessary_map_or_else;
 mod unnecessary_min_or_max;
 mod unnecessary_sort_by;
+mod unnecessary_split_off;
 mod unnecessary_to_owned;
 mod unnecessary_unwrap_unchecked;
 mod unwrap_expect_used;
@@ -4732,6 +4733,27 @@ declare_clippy_lint! {
 
 declare_clippy_lint! {
     /// ### What it does
+    /// Suggests using `drain(..).collect::Vec<_>>()` when a `split_off(0)` is being called on a `vec`.
+    /// ### Why is this bad?
+    /// Because splitting implies dividing the vec into two parts, so the modified vector being emptied could be unexpected.
+    /// ### Example
+    /// ```no_run
+    /// let mut vec = vec![1, 2, 3];
+    /// let vec1 = vec.split_off(0);
+    /// ```
+    /// Use instead:
+    /// ```no_run
+    /// let mut vec = vec![1, 2, 3];
+    /// let vec1 = vec.drain(..).collect::<Vec<_>>();
+    /// ```
+    #[clippy::version = "1.102.0"]
+    pub UNNECESSARY_SPLIT_OFF,
+    style,
+    "unnecessary `split_off(0)`"
+}
+
+declare_clippy_lint! {
+    /// ### What it does
     /// Checks for unnecessary calls to [`ToOwned::to_owned`](https://doc.rust-lang.org/std/borrow/trait.ToOwned.html#tymethod.to_owned)
     /// and other `to_owned`-like functions.
     ///
@@ -5233,6 +5255,7 @@ impl_lint_pass!(Methods => [
     UNNECESSARY_OPTION_MAP_OR_ELSE,
     UNNECESSARY_RESULT_MAP_OR_ELSE,
     UNNECESSARY_SORT_BY,
+    UNNECESSARY_SPLIT_OFF,
     UNNECESSARY_TO_OWNED,
     UNNECESSARY_UNWRAP_UNCHECKED,
     UNWRAP_OR_DEFAULT,
@@ -5551,9 +5574,6 @@ impl Methods {
                         _ => {},
                     }
                 },
-                (sym::split_off, [arg]) => {
-                    drain_collect::check_split_off(cx, expr, arg, recv);
-                },
                 (sym::count, []) if cx.ty_based_def(expr).opt_parent(cx).is_diag_item(cx, sym::Iterator) => {
                     match method_call(recv) {
                         Some((sym::cloned, recv2, [], _, _)) => {
@@ -5604,6 +5624,7 @@ impl Methods {
                     }
                     unnecessary_literal_unwrap::check(cx, expr, recv, name, args);
                 },
+                (sym::split_off, [arg]) => unnecessary_split_off::check(cx, recv, arg, call_span),
                 (sym::unwrap_unchecked, []) => {
                     unnecessary_unwrap_unchecked::check(cx, expr, recv, call_span);
                     unnecessary_literal_unwrap::check(cx, expr, recv, name, args);
