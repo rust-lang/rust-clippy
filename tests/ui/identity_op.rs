@@ -359,3 +359,29 @@ fn issue_14932_3() {
 fn issue_17962() {
     i128::MIN % 7; // no error
 }
+
+fn issue_18180() {
+    let a = true;
+    let b = false;
+
+    let _ = a ^ false;
+    //~^ identity_op
+
+    let _ = false ^ a;
+    //~^ identity_op
+
+    let _ = &a ^ false;
+    //~^ identity_op
+
+    let _ = a ^ &false;
+    //~^ identity_op
+
+    let _ = (a && b) ^ false;
+    //~^ identity_op
+
+    // Should not lint
+    let _ = a ^ true;
+    let _ = true ^ a;
+    const FALSE: bool = false;
+    let _ = a ^ FALSE;
+}

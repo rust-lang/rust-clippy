@@ -179,9 +179,13 @@ fn is_allowed<'tcx>(
         return false;
     }
 
-    // This lint applies to integers and their references
-    cx.typeck_results().expr_ty(left).peel_refs().is_integral()
-    && cx.typeck_results().expr_ty(right).peel_refs().is_integral()
+    // This lint applies to integers (and booleans for `^`) and their references
+    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
+    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
+    let valid_types = (left_ty.is_integral() && right_ty.is_integral())
+        || (cmp == BinOpKind::BitXor && left_ty.is_bool() && right_ty.is_bool());
+
+    valid_types
         // `1 << 0` is a common pattern in bit manipulation code
         && !(cmp == BinOpKind::Shl
             && is_zero_integer_const(cx, right, expr.span.ctxt())
@@ -201,22 +205,23 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
 }
 
 fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContext) -> bool {
-    if let Some(Constant::Int(v)) = ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
-        let check = match *cx.typeck_results().expr_ty(e).peel_refs().kind() {
-            ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
-            ty::Uint(uty) => clip(cx.tcx, !0, uty),
-            _ => return false,
-        };
-        if match m {
-            0 => v == 0,
-            -1 => v == check,
-            1 => v == 1,
-            _ => unreachable!(),
-        } {
-            return true;
-        }
+    match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
+        Some(Constant::Int(v)) => {
+            let check = match *cx.typeck_results().expr_ty(e).peel_refs().kind() {
+                ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
+                ty::Uint(uty) => clip(cx.tcx, !0, uty),
+                _ => return false,
+            };
+            match m {
+                0 => v == 0,
+                -1 => v == check,
+                1 => v == 1,
+                _ => unreachable!(),
+            }
+        },
+        Some(Constant::Bool(false)) => m == 0,
+        _ => false,
     }
-    false
 }
 
 fn span_ineffective_operation(
