@@ -288,5 +288,29 @@ note: this value is dropped without further use
 LL |         let t = s.clone();
    |                 ^
 
-error: aborting due to 24 previous errors
+error: redundant clone
+  --> tests/ui/redundant_clone.rs:420:20
+   |
+LL |         take_path(p.to_path_buf());
+   |                    ^^^^^^^^^^^^^^ help: remove this
+   |
+note: this value is dropped without further use
+  --> tests/ui/redundant_clone.rs:420:19
+   |
+LL |         take_path(p.to_path_buf());
+   |                   ^
+
+error: redundant clone
+  --> tests/ui/redundant_clone.rs:425:18
+   |
+LL |         take_os(s.to_os_string());
+   |                  ^^^^^^^^^^^^^^^ help: remove this
+   |
+note: this value is dropped without further use
+  --> tests/ui/redundant_clone.rs:425:17
+   |
+LL |         take_os(s.to_os_string());
+   |                 ^
+
+error: aborting due to 26 previous errors
 

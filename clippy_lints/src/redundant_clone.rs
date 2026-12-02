@@ -147,7 +147,7 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                 let pred_terminator = mir[ps[0]].terminator();
 
                 // receiver of the `deref()` call
-                let (pred_arg, deref_clone_ret) = if let Some((pred_fn_def_id, pred_arg, pred_arg_ty, res)) =
+                let pred_arg = if let Some((pred_fn_def_id, pred_arg, pred_arg_ty, res)) =
                     is_call_with_ref_arg(cx, mir, &pred_terminator.kind)
                     && res == cloned
                     && cx.tcx.is_diagnostic_item(sym::deref_method, pred_fn_def_id)
@@ -155,7 +155,7 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                     && let Some(pred_arg_name) = cx.tcx.get_diagnostic_name(pred_arg_def.did())
                     && matches!(pred_arg_name, sym::PathBuf | sym::OsString)
                 {
-                    (pred_arg, res)
+                    pred_arg
                 } else {
                     continue;
                 };
@@ -182,7 +182,7 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                     continue;
                 }
 
-                (local, deref_clone_ret)
+                (local, clone_ret)
             };
 
             let clone_usage = if local == ret_local {
