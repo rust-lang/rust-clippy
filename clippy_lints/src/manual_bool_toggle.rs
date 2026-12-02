@@ -44,41 +44,36 @@ impl ManualBoolToggle {
 
 impl LateLintPass<'_> for ManualBoolToggle {
     fn check_expr(&mut self, cx: &LateContext<'_>, expr: &Expr<'_>) {
-        if !self.msrv.meets(cx, msrvs::BOOL_TOGGLE) {
-            return;
-        }
-
         // TODO: macro expansion handling
         if expr.span.from_expansion() {
             return;
         }
 
-        let receiver = match &expr.kind {
-            ExprKind::Assign(lhs, rhs, _) if let ExprKind::Unary(UnOp::Not, operand) = &rhs.kind => {
-                // Check that left and right are the same and side-effect free
-                let ctxt = expr.span.ctxt();
-                if !eq_expr_value(cx, ctxt, lhs, operand) {
-                    return;
-                }
-
-                if !cx.typeck_results().expr_ty(lhs).is_bool() {
-                    return;
-                }
-
-                if let ExprKind::Unary(UnOp::Deref, inner) = lhs.kind
-                    && let ty::Ref(..) = cx.typeck_results().expr_ty(inner).kind()
-                {
-                    inner
-                } else {
-                    lhs
-                }
-            },
-            _ => {
+        if let ExprKind::Assign(lhs, rhs, _) = &expr.kind
+            && let ExprKind::Unary(UnOp::Not, operand) = &rhs.kind
+        {
+            // Check that left and right are the same and side-effect free
+            let ctxt = expr.span.ctxt();
+            if !eq_expr_value(cx, ctxt, lhs, operand) {
                 return;
-            },
-        };
+            }
 
-        emit_toggle_suggestion(cx, expr, receiver);
+            if !cx.typeck_results().expr_ty(lhs).is_bool() {
+                return;
+            }
+
+            let receiver = if let ExprKind::Unary(UnOp::Deref, inner) = lhs.kind
+                && let ty::Ref(..) = cx.typeck_results().expr_ty(inner).kind()
+            {
+                inner
+            } else {
+                lhs
+            };
+
+            if self.msrv.meets(cx, msrvs::BOOL_TOGGLE) {
+                emit_toggle_suggestion(cx, expr, receiver);
+            }
+        }
     }
 }
 
