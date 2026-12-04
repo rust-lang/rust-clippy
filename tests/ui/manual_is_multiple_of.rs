@@ -127,3 +127,68 @@ fn issue16537(v: u64) {
     let _ = v % 2 > 0;
     let _ = 0 < v % 2;
 }
+
+fn issue18110() {
+    // tuple
+    let (a, b) = (1_u32, 2);
+    let _ = a % b == 0; //~ manual_is_multiple_of
+    let _ = b % a == 0;
+
+    // nesting
+    let (c, (d, e)) = (1_u32, (2, 3));
+    let _ = c % d == 0; //~ manual_is_multiple_of
+    let _ = d % e == 0;
+
+    // certain type before ..
+    let (f, .., g) = (1_u32, 2, 3);
+    let _ = f % g == 0; //~ manual_is_multiple_of
+    let _ = g % f == 0;
+
+    // certain type after ..
+    let (h, .., i) = (1, 2, 3_u32);
+    let _ = i % h == 0; //~ manual_is_multiple_of
+    let _ = h % i == 0;
+
+    // variable with explicit type
+    let pair: (u32, u32) = (1, 2);
+    let ((j, k), l) = (pair, 3);
+    let _ = j % k == 0; //~ manual_is_multiple_of
+    let _ = k % j == 0; //~ manual_is_multiple_of
+    let _ = j % l == 0; //~ manual_is_multiple_of
+    let _ = k % l == 0; //~ manual_is_multiple_of
+    let _ = l % j == 0;
+    let _ = l % k == 0;
+
+    // function
+    fn make_pair() -> (u32, u32) {
+        (1, 2)
+    }
+    let ((m, n), o) = (make_pair(), 3);
+    let _ = m % n == 0; //~ manual_is_multiple_of
+    let _ = n % m == 0; //~ manual_is_multiple_of
+    let _ = m % o == 0; //~ manual_is_multiple_of
+    let _ = n % o == 0; //~ manual_is_multiple_of
+    let _ = o % m == 0;
+    let _ = o % n == 0;
+
+    // ref
+    let ((p, q), r) = (&pair, 3);
+    let _ = p % q == 0; //~ manual_is_multiple_of
+    let _ = q % p == 0; //~ manual_is_multiple_of
+    let _ = p % r == 0; //~ manual_is_multiple_of
+    let _ = q % r == 0; //~ manual_is_multiple_of
+    let _ = r % p == 0;
+    let _ = r % q == 0;
+
+    // tuple params
+    fn tuple_param((a, b): (u32, u32)) -> bool {
+        a % b == 0 //~ manual_is_multiple_of
+    }
+    tuple_param((1, 2));
+
+    // closures
+    let s = |(x, y): (u32, u32)| x % y == 0; //~ manual_is_multiple_of
+    let t = |(x, y)| x % y == 0;
+    s((1, 2));
+    t((1, 2));
+}
