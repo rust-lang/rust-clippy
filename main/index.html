@@ -5183,7 +5183,14 @@ corresponding statements.</li>
     return x;
 }
 </code></pre>
-</div><div class="lint-additional-info"><div>Applicability: <span class="label applicability applicability-MachineApplicable">Machine applicable</span><a href="https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lint_defs/enum.Applicability.html#variants">(?)</a></div><div>Added in: <span class="label label-version">1.33.0</span></div><a href="https://github.com/rust-lang/rust-clippy/issues?q=is%3Aissue+implicit_return">Related Issues</a><a href="https://github.com/rust-lang/rust-clippy/blob/HEAD/clippy_lints/src/implicit_return.rs#L13">View Source</a></div></div></article><article id="implicit_saturating_add"><input id="label-implicit_saturating_add" type="checkbox"><label for="label-implicit_saturating_add"><h2 class="lint-title"><div class="panel-title-name" id="lint-implicit_saturating_add">implicit_saturating_add
+<h3>Configuration</h3>
+<ul>
+<li>
+<p><code>ignore-single-line-closures</code>:  Whether to ignore single line closures when linting for missing return statements</p>
+<p>(default: <code>false</code>)</p>
+</li>
+</ul>
+</div><div class="lint-additional-info"><div>Applicability: <span class="label applicability applicability-MachineApplicable">Machine applicable</span><a href="https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lint_defs/enum.Applicability.html#variants">(?)</a></div><div>Added in: <span class="label label-version">1.33.0</span></div><a href="https://github.com/rust-lang/rust-clippy/issues?q=is%3Aissue+implicit_return">Related Issues</a><a href="https://github.com/rust-lang/rust-clippy/blob/HEAD/clippy_lints/src/implicit_return.rs#L16">View Source</a></div></div></article><article id="implicit_saturating_add"><input id="label-implicit_saturating_add" type="checkbox"><label for="label-implicit_saturating_add"><h2 class="lint-title"><div class="panel-title-name" id="lint-implicit_saturating_add">implicit_saturating_add
 <a href="#implicit_saturating_add" class="anchor label">&para;</a> <a href="" class="copy-to-clipboard anchor label">&#128203;</a></div><span class="label lint-group group-style">style</span> <span class="label lint-level level-warn">warn</span> <span class="label doc-folding"></span></h2></label><div class="lint-docs"><div class="lint-doc-md"><h3>What it does</h3>
 <p>Checks for implicit saturating addition.</p>
 <h3>Why is this bad?</h3>
