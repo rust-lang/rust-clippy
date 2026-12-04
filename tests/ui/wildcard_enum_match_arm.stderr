@@ -49,5 +49,17 @@ error: wildcard match will also match any future added variants
 LL |         r#type => {},
    |         ^^^^^^ help: try: `r#type @ Foo::B | r#type @ Foo::C`
 
-error: aborting due to 8 previous errors
+error: wildcard match will also match any future added variants
+  --> tests/ui/wildcard_enum_match_arm.rs:140:9
+   |
+LL |         _ => 2,
+   |         ^ help: try: `C::D | C::E`
+
+error: wildcard match will also match any future added variants
+  --> tests/ui/wildcard_enum_match_arm.rs:156:9
+   |
+LL |         _ => 2,
+   |         ^ help: try: `inner::C::D | inner::C::E`
+
+error: aborting due to 10 previous errors
 
