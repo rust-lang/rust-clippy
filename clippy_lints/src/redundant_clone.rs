@@ -236,10 +236,23 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClone {
                 }
 
                 span_lint_hir_and_then(cx, REDUNDANT_CLONE, node, sugg_span, "redundant clone", |diag| {
-                    diag.span_suggestion(sugg_span, "remove this", "", app);
                     if clone_usage.cloned_use_loc.maybe_used() {
+                        if is_user_variable(mir, clone_ret) {
+                            diag.span_suggestion_verbose(
+                                span,
+                                "borrow the original value instead",
+                                format!("&{}", &snip[..dot]),
+                                // There are cases where this changes the type => failing other code :(
+                                // `let b = if some_bool { a.clone() } else { String::new() };`
+                                //                         ^^^^^^^^^ suggesting `&a` here might not compile..
+                                Applicability::MaybeIncorrect,
+                            );
+                        } else {
+                            diag.span_suggestion(sugg_span, "remove this", "", app);
+                        }
                         diag.span_note(span, "cloned value is neither consumed nor mutated");
                     } else {
+                        diag.span_suggestion(sugg_span, "remove this", "", app);
                         diag.span_note(
                             span.with_hi(span.lo() + BytePos(u32::try_from(dot).unwrap())),
                             "this value is dropped without further use",
@@ -422,4 +435,12 @@ fn visit_clone_usage(cloned: mir::Local, clone: mir::Local, mir: &mir::Body<'_>,
             clone_consumed_or_mutated: true,
         }
     }
+}
+
+/// Whether `local` is a named variable from the source, e.g. the `b` in `let b = a.clone();`.
+fn is_user_variable(mir: &mir::Body<'_>, local: mir::Local) -> bool {
+    // `local_info` is cleared in `optimized_mir`, but debug info still lists these variables.
+    mir.var_debug_info
+        .iter()
+        .any(|info| matches!(info.value, mir::VarDebugInfoContents::Place(place) if place == local.into()))
 }

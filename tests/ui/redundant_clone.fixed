@@ -9,7 +9,7 @@
 )]
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 fn main() {
     let _s = ["lorem", "ipsum"].join(" ");
@@ -386,5 +386,41 @@ mod issue16096 {
         //~^ redundant_clone
         v?;
         Some(t)
+    }
+}
+
+mod borrow_instead_of_clone {
+    use super::*;
+
+    // https://github.com/rust-lang/rust-clippy/issues/10893
+    fn original_moved_later() {
+        let a = String::new();
+        {
+            let _a2 = &a;
+            //~^ redundant_clone
+        }
+        {
+            let _a3 = a;
+        }
+    }
+
+    fn original_borrowed_later(cond: bool) {
+        let a = String::new();
+        if cond {
+            let a2 = &a;
+            //~^ redundant_clone
+            let _ = a2.len();
+        }
+        let _ = a.len();
+    }
+
+    fn path_buf_with_original_moved_later() {
+        let a = PathBuf::new();
+        {
+            let b = &a;
+            //~^ redundant_clone
+            let _ = b.capacity();
+        }
+        let _a2 = a;
     }
 }
