@@ -273,7 +273,7 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                         .sess
                         .source_map()
                         .span_to_snippet(inner_ty.span)
-                        .map_or(false, |s| s == "()")
+                        .is_ok_and(|s| s == "()")
                     {
                         continue;
                     }
@@ -539,3 +539,4 @@ impl<'tcx> euv::Delegate<'tcx> for MutablyUsedVariablesCtxt<'tcx> {
         }
     }
 }
+
