@@ -1,8 +1,7 @@
 #![warn(clippy::diverging_sub_expression)]
 #![expect(clippy::match_same_arms, clippy::overly_complex_bool_expr)]
-#![allow(clippy::nonminimal_bool)]
+#![allow(incomplete_features, clippy::nonminimal_bool)]
 #![feature(explicit_tail_calls)]
-#![allow(incomplete_features)]
 
 #[allow(clippy::empty_loop)]
 fn diverge() -> ! {
