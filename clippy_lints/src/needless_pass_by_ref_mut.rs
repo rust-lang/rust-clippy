@@ -266,6 +266,11 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                 // If the argument is never used mutably, we emit the warning.
                 let sp = input.span;
                 if let rustc_hir::TyKind::Ref(_, inner_ty, _) = input.kind {
+                    // Avoid producing invalid suggestions for parenthesized inner types
+                    // (e.g. `&mut (())`), see #18082.
+                    if cx.tcx.sess.source_map().span_to_snippet(inner_ty.span).map_or(false, |s| s.starts_with('(')) {
+                        continue;
+                    }
                     let Some(after_mut_span) = cx.tcx.sess.source_map().span_extend_to_prev_str(
                         inner_ty.span.shrink_to_lo(),
                         "mut",
@@ -274,7 +279,7 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                     ) else {
                         return;
                     };
-                    let mut_span = after_mut_span.with_hi(after_mut_span.lo() + BytePos(3));
+                    let mut_span = after_mut_span.with_lo(after_mut_span.lo() - BytePos(3));
                     let is_cfged = is_cfged.get_or_insert_with(|| inherits_cfg(cx.tcx, *fn_def_id));
                     span_lint_hir_and_then(
                         cx,
