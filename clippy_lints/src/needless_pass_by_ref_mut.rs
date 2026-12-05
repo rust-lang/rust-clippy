@@ -274,7 +274,7 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                     ) else {
                         return;
                     };
-                    let mut_span = after_mut_span.with_lo(after_mut_span.lo() - BytePos(3));
+                    let mut_span = after_mut_span.with_hi(after_mut_span.lo() + BytePos(3));
                     let is_cfged = is_cfged.get_or_insert_with(|| inherits_cfg(cx.tcx, *fn_def_id));
                     span_lint_hir_and_then(
                         cx,
