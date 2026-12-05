@@ -127,7 +127,11 @@ pub(crate) fn check(cx: &LateContext<'_>, ex: &Expr<'_>, arms: &[Arm<'_>]) {
                 }
                 s
             } else {
-                let mut s = cx.tcx.def_path_str(adt_def.did());
+                let mut s = if adt_def.did().is_local() {
+                    cx.tcx.item_name(adt_def.did()).to_string()
+                } else {
+                    cx.tcx.def_path_str(adt_def.did())
+                };
                 s.push_str("::");
                 s
             },
