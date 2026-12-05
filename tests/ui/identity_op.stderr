@@ -230,196 +230,226 @@ LL |     1 * 1;
    |     ^^^^^ help: consider reducing it to: `1`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:194:18
+  --> tests/ui/identity_op.rs:194:5
+   |
+LL |     b ^ false;
+   |     ^^^^^^^^^ help: consider reducing it to: `b`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:196:5
+   |
+LL |     false ^ b;
+   |     ^^^^^^^^^ help: consider reducing it to: `b`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:198:5
+   |
+LL |     b ^= false;
+   |     ^^^^^^^^^^ help: consider reducing it to: `b`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:205:12
+   |
+LL |     f_bool(b ^ false);
+   |            ^^^^^^^^^ help: consider reducing it to: `b`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:208:21
+   |
+LL |     const _: bool = { true } ^ false;
+   |                     ^^^^^^^^^^^^^^^^ help: consider reducing it to: `{ true }`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:214:18
    |
 LL |     let _: i32 = &x + 0;
    |                  ^^^^^^ help: consider reducing it to: `x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:200:5
+  --> tests/ui/identity_op.rs:220:5
    |
 LL |     0 + if a { 1 } else { 2 } + if b { 3 } else { 5 }
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `(if a { 1 } else { 2 })`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:212:22
+  --> tests/ui/identity_op.rs:232:22
    |
 LL |         let _: i32 = *x + 0;
    |                      ^^^^^^ help: consider reducing it to: `*x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:215:22
+  --> tests/ui/identity_op.rs:235:22
    |
 LL |         let _: i32 = x + 0;
    |                      ^^^^^ help: consider reducing it to: `*x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:220:22
+  --> tests/ui/identity_op.rs:240:22
    |
 LL |         let _: i32 = **x + 0;
    |                      ^^^^^^^ help: consider reducing it to: `**x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:224:22
+  --> tests/ui/identity_op.rs:244:22
    |
 LL |         let _: i32 = *x + 0;
    |                      ^^^^^^ help: consider reducing it to: `**x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:230:22
+  --> tests/ui/identity_op.rs:250:22
    |
 LL |         let _: i32 = ***x + 0;
    |                      ^^^^^^^^ help: consider reducing it to: `***x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:233:22
+  --> tests/ui/identity_op.rs:253:22
    |
 LL |         let _: i32 = **x + 0;
    |                      ^^^^^^^ help: consider reducing it to: `***x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:237:22
+  --> tests/ui/identity_op.rs:257:22
    |
 LL |         let _: i32 = *&x + 0;
    |                      ^^^^^^^ help: consider reducing it to: `*&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:240:22
+  --> tests/ui/identity_op.rs:260:22
    |
 LL |         let _: i32 = **&&x + 0;
    |                      ^^^^^^^^^ help: consider reducing it to: `**&&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:243:22
+  --> tests/ui/identity_op.rs:263:22
    |
 LL |         let _: i32 = *&*&x + 0;
    |                      ^^^^^^^^^ help: consider reducing it to: `*&*&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:246:22
+  --> tests/ui/identity_op.rs:266:22
    |
 LL |         let _: i32 = **&&*&x + 0;
    |                      ^^^^^^^^^^^ help: consider reducing it to: `**&&*&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:253:22
+  --> tests/ui/identity_op.rs:273:22
    |
 LL |         let _: i32 = **&&*&x + 0;
    |                      ^^^^^^^^^^^ help: consider reducing it to: `***&&*&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:256:22
+  --> tests/ui/identity_op.rs:276:22
    |
 LL |         let _: i32 = **&&*&x + 0;
    |                      ^^^^^^^^^^^ help: consider reducing it to: `***&&*&x`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:265:18
+  --> tests/ui/identity_op.rs:285:18
    |
 LL |     let _: u64 = (x + y + 0i32) as u64;
    |                  ^^^^^^^^^^^^^^ help: consider reducing it to: `(x + y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:269:25
+  --> tests/ui/identity_op.rs:289:25
    |
 LL |     let _: u64 = 1u64 & (x + y + 0i32) as u64;
    |                         ^^^^^^^^^^^^^^ help: consider reducing it to: `(x + y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:273:25
+  --> tests/ui/identity_op.rs:293:25
    |
 LL |     let _: u64 = 1u64 & ((x + y) + 0i32) as u64;
    |                         ^^^^^^^^^^^^^^^^ help: consider reducing it to: `((x + y))`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:277:25
+  --> tests/ui/identity_op.rs:297:25
    |
 LL |     let _: u64 = 5u64 + ((x + y) + 0i32) as u64;
    |                         ^^^^^^^^^^^^^^^^ help: consider reducing it to: `((x + y))`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:281:14
+  --> tests/ui/identity_op.rs:301:14
    |
 LL |     let _ = -(x + y + 0i32);
    |              ^^^^^^^^^^^^^^ help: consider reducing it to: `(x + y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:285:14
+  --> tests/ui/identity_op.rs:305:14
    |
 LL |     let _ = -(x / y / 1i32);
    |              ^^^^^^^^^^^^^^ help: consider reducing it to: `(x / y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:289:20
+  --> tests/ui/identity_op.rs:309:20
    |
 LL |     let _ = 2i32 * (x + y + 0i32);
    |                    ^^^^^^^^^^^^^^ help: consider reducing it to: `(x + y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:294:20
+  --> tests/ui/identity_op.rs:314:20
    |
 LL |     let _ = 2i32 - (x - y - 0i32);
    |                    ^^^^^^^^^^^^^^ help: consider reducing it to: `(x - y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:299:17
+  --> tests/ui/identity_op.rs:319:17
    |
 LL |     let _ = 2 + (x + (y * z) + 0);
    |                 ^^^^^^^^^^^^^^^^^ help: consider reducing it to: `(x + (y * z))`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:304:20
+  --> tests/ui/identity_op.rs:324:20
    |
 LL |     let _ = 2i32 + (x * y * 1i32);
    |                    ^^^^^^^^^^^^^^ help: consider reducing it to: `(x * y)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:309:25
+  --> tests/ui/identity_op.rs:329:25
    |
 LL |     let _: u64 = 1u64 + ((x as i32 + y as i32) as u64 + 0u64);
    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `((x as i32 + y as i32) as u64)`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:318:5
+  --> tests/ui/identity_op.rs:338:5
    |
 LL |     0usize + &<usize as Default>::default();
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `<usize as Default>::default()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:321:13
+  --> tests/ui/identity_op.rs:341:13
    |
 LL |     let _ = 0usize + &usize::default();
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `usize::default()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:324:21
+  --> tests/ui/identity_op.rs:344:21
    |
 LL |     let _n: usize = 0usize + &Default::default();
    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `Default::default()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:330:5
+  --> tests/ui/identity_op.rs:350:5
    |
 LL |     0usize + &Default::default()
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `Default::default()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:349:5
+  --> tests/ui/identity_op.rs:369:5
    |
 LL |     0usize + &<usize as Def>::def();
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `<usize as Def>::def()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:352:13
+  --> tests/ui/identity_op.rs:372:13
    |
 LL |     let _ = 0usize + &usize::def();
    |             ^^^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `usize::def()`
 
 error: this operation has no effect
-  --> tests/ui/identity_op.rs:355:21
+  --> tests/ui/identity_op.rs:375:21
    |
 LL |     let _n: usize = 0usize + &Def::def();
    |                     ^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `Def::def()`
 
-error: aborting due to 70 previous errors
+error: aborting due to 75 previous errors
 

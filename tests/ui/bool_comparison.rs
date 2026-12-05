@@ -1,5 +1,6 @@
 #![expect(clippy::needless_ifs)]
 #![warn(clippy::bool_comparison)]
+#![allow(clippy::identity_op)]
 
 fn main() {
     let x = true;

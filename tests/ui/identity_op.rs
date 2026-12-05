@@ -189,6 +189,26 @@ fn main() {
     //~^ identity_op
 
 
+    // Boolean XOR with false
+    let mut b = true;
+    b ^ false;
+    //~^ identity_op
+    false ^ b;
+    //~^ identity_op
+    b ^= false;
+    //~^ identity_op
+
+    fn f_bool(_: bool) {
+        todo!();
+    }
+
+    f_bool(b ^ false);
+    //~^ identity_op
+
+    const _: bool = { true } ^ false;
+    //~^ identity_op
+
+
     // Issue #9904
     let x = 0i32;
     let _: i32 = &x + 0;
