@@ -1,3 +1,4 @@
+//@check-pass
 //@aux-build:proc_macros.rs
 //@no-rustfix
 #![deny(clippy::deprecated_attributes_without_since)]
@@ -103,3 +104,4 @@ fn main() {
     #[cfg_attr(false, deprecated = "the note above me never lies")]
     fn cfg_false_has_note_eq() {}
 }
+
