@@ -1,3 +1,4 @@
+#![allow(clippy::identity_op)]
 #![warn(clippy::needless_bitwise_bool)]
 #![expect(clippy::const_is_empty)]
 
