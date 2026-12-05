@@ -68,8 +68,9 @@ impl LateLintPass<'_> for DefaultConstructedUnitStructs {
             && let Res::Def(_, def_id) = cx.qpath_res(qpath, fn_expr.hir_id)
             && cx.tcx.is_diagnostic_item(sym::default_fn, def_id)
             // make sure we have a struct with no fields (unit struct)
-            && let ty::Adt(def, ..) = cx.typeck_results().expr_ty(expr).kind()
+            && let ty::Adt(def, args) = cx.typeck_results().expr_ty(expr).kind()
             && def.is_struct()
+            && args.is_empty()
             && let var @ ty::VariantDef { ctor: Some((hir::def::CtorKind::Const, _)), .. } = def.non_enum_variant()
             && !var.is_field_list_non_exhaustive()
             && !expr.span.from_expansion() && !qpath.span().from_expansion()
@@ -97,3 +98,5 @@ impl LateLintPass<'_> for DefaultConstructedUnitStructs {
         }
     }
 }
+
+
