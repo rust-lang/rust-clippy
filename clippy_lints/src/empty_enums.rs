@@ -51,6 +51,8 @@ declare_clippy_lint! {
     "enum with no variants"
 }
 
+impl_lint_pass!(EmptyEnums => [EMPTY_ENUMS]);
+
 pub struct EmptyEnums {
     msrv: Msrv,
 }
@@ -60,8 +62,6 @@ impl EmptyEnums {
         Self { msrv: conf.msrv.into() }
     }
 }
-
-impl_lint_pass!(EmptyEnums => [EMPTY_ENUMS]);
 
 impl<'tcx> LateLintPass<'tcx> for EmptyEnums {
     fn check_item(&mut self, cx: &LateContext<'tcx>, item: &Item<'tcx>) {
