@@ -24,6 +24,8 @@ Current stable, released 2026-11-12
 
 ### Enhancements
 
+* [`identity_op`] also lint boolean operands
+  [#18201](https://github.com/rust-lang/rust-clippy/pull/18201)
 * [`suboptimal_flops`] lint `mul_add`, `custom_abs` and `radians` in const contexts
   [#17631](https://github.com/rust-lang/rust-clippy/pull/17631)
 * [`manual_swap`] lint in const contexts
