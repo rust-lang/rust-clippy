@@ -198,15 +198,7 @@ LL |     async fn foo2(&mut self, u: &mut i32, v: &mut u32) {
    |                                               help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:358:18
-   |
-LL | fn _empty_tup(x: &mut (())) {}
-   |                  ^^----^^^
-   |                    |
-   |                    help: consider removing this `mut`
-
-error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:360:19
+  --> tests/ui/needless_pass_by_ref_mut.rs:359:19
    |
 LL | fn _single_tup(x: &mut ((i32,))) {}
    |                   ^^----^^^^^^^
@@ -214,7 +206,7 @@ LL | fn _single_tup(x: &mut ((i32,))) {}
    |                     help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:362:18
+  --> tests/ui/needless_pass_by_ref_mut.rs:361:18
    |
 LL | fn _multi_tup(x: &mut ((i32, u32))) {}
    |                  ^^----^^^^^^^^^^^
@@ -222,7 +214,7 @@ LL | fn _multi_tup(x: &mut ((i32, u32))) {}
    |                    help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:364:11
+  --> tests/ui/needless_pass_by_ref_mut.rs:363:11
    |
 LL | fn _fn(x: &mut (fn())) {}
    |           ^^----^^^^^
@@ -230,7 +222,7 @@ LL | fn _fn(x: &mut (fn())) {}
    |             help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:367:23
+  --> tests/ui/needless_pass_by_ref_mut.rs:366:23
    |
 LL | fn _extern_rust_fn(x: &mut extern "Rust" fn()) {}
    |                       ^----^^^^^^^^^^^^^^^^^^
@@ -238,7 +230,7 @@ LL | fn _extern_rust_fn(x: &mut extern "Rust" fn()) {}
    |                        help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:369:20
+  --> tests/ui/needless_pass_by_ref_mut.rs:368:20
    |
 LL | fn _extern_c_fn(x: &mut extern "C" fn()) {}
    |                    ^----^^^^^^^^^^^^^^^
@@ -246,7 +238,7 @@ LL | fn _extern_c_fn(x: &mut extern "C" fn()) {}
    |                     help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:371:18
+  --> tests/ui/needless_pass_by_ref_mut.rs:370:18
    |
 LL | fn _unsafe_fn(x: &mut unsafe fn()) {}
    |                  ^----^^^^^^^^^^^
@@ -254,7 +246,7 @@ LL | fn _unsafe_fn(x: &mut unsafe fn()) {}
    |                   help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:373:25
+  --> tests/ui/needless_pass_by_ref_mut.rs:372:25
    |
 LL | fn _unsafe_extern_fn(x: &mut unsafe extern "C" fn()) {}
    |                         ^----^^^^^^^^^^^^^^^^^^^^^^
@@ -262,7 +254,7 @@ LL | fn _unsafe_extern_fn(x: &mut unsafe extern "C" fn()) {}
    |                          help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:375:20
+  --> tests/ui/needless_pass_by_ref_mut.rs:374:20
    |
 LL | fn _fn_with_arg(x: &mut unsafe extern "C" fn(i32)) {}
    |                    ^----^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -270,12 +262,12 @@ LL | fn _fn_with_arg(x: &mut unsafe extern "C" fn(i32)) {}
    |                     help: consider removing this `mut`
 
 error: this parameter is a mutable reference but is not used mutably
-  --> tests/ui/needless_pass_by_ref_mut.rs:377:20
+  --> tests/ui/needless_pass_by_ref_mut.rs:376:20
    |
 LL | fn _fn_with_ret(x: &mut unsafe extern "C" fn() -> (i32)) {}
    |                    ^----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |                     |
    |                     help: consider removing this `mut`
 
-error: aborting due to 34 previous errors
+error: aborting due to 33 previous errors
 
