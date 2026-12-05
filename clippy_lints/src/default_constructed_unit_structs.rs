@@ -98,5 +98,3 @@ impl LateLintPass<'_> for DefaultConstructedUnitStructs {
         }
     }
 }
-
-
