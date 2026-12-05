@@ -1,4 +1,3 @@
-#![allow(clippy::identity_op)]
 #![expect(clippy::deref_addrof)]
 
 fn foo() -> bool {
