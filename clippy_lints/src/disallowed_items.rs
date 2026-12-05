@@ -9,7 +9,7 @@ use rustc_hir::def_id::DefIdMap;
 use rustc_hir::{
     AmbigArg, Expr, ExprKind, Item, ItemKind, Pat, PatKind, PolyTraitRef, PrimTy, Ty, TyKind, UseKind, UseTree,
 };
-use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
+use rustc_lint::{LateContext, LateLintPass, LintContext, impl_lint_pass};
 use rustc_middle::ty::TyCtxt;
 use rustc_span::Span;
 
@@ -274,6 +274,7 @@ impl<'tcx> LateLintPass<'tcx> for DisallowedItems {
         };
         if let Some(&(path, disallowed_path)) = table.get(&id)
             && expr.span.desugaring_kind().is_none()
+            && !span.in_external_macro(cx.sess().source_map())
         {
             span_lint_and_then(
                 cx,
