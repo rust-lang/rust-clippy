@@ -137,6 +137,12 @@ pub(super) fn check_map_or_else<'tcx>(
         && !is_from_proc_macro(cx, expr)
         && !is_from_proc_macro(cx, map_arg)
         && !is_from_proc_macro(cx, body_expr)
+        // Suggesting `map_or(&[], ...)` loses the element type of the
+        // slice reference, which can fail to type-check (see issue #18146).
+        && !matches!(
+            body_expr.kind,
+            hir::ExprKind::AddrOf(_, _, inner) if matches!(inner.kind, hir::ExprKind::Array(..))
+        )
     {
         let mut applicability = if body
             .params
