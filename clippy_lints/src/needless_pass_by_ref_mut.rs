@@ -273,7 +273,7 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                         .sess
                         .source_map()
                         .span_to_snippet(inner_ty.span)
-                        .map_or(false, |s| s.starts_with('('))
+                        .map_or(false, |s| s == "()")
                     {
                         continue;
                     }
