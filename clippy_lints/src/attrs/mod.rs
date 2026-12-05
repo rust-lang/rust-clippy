@@ -647,11 +647,12 @@ impl EarlyLintPass for EarlyAttributes {
 
 pub struct PostExpansionEarlyAttributes {
     msrv: MsrvStack,
+    current_item_is_public: bool,
 }
 
 impl PostExpansionEarlyAttributes {
     pub fn new(conf: &'static Conf) -> Self {
-        Self { msrv: conf.msrv.into() }
+        Self { msrv: conf.msrv.into(), current_item_is_public: true }
     }
 }
 
@@ -691,7 +692,7 @@ impl EarlyLintPass for PostExpansionEarlyAttributes {
             && !attr.span.in_external_macro(cx.sess().source_map())
             && !is_from_proc_macro(cx, attr)
         {
-            deprecated_attributes_without_fields::check_fields(cx, attr.meta_item_list().as_deref(), attr);
+            deprecated_attributes_without_fields::check_fields(cx, attr.meta_item_list().as_deref(), attr, self.current_item_is_public);
         }
 
         if attr.has_name(sym::should_panic) {
@@ -714,6 +715,7 @@ impl EarlyLintPass for PostExpansionEarlyAttributes {
     }
 
     fn check_item(&mut self, cx: &EarlyContext<'_>, item: &'_ ast::Item) {
+        self.current_item_is_public = matches!(item.vis.kind, ast::VisibilityKind::Public);
         match item.kind {
             ast::ItemKind::ExternCrate(..) | ast::ItemKind::Use(..) => useless_attribute::check(cx, item, &item.attrs),
             _ => {},
