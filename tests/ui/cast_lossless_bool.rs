@@ -1,4 +1,3 @@
-#![allow(clippy::identity_op)]
 #![warn(clippy::cast_lossless)]
 
 type U8 = u8;
@@ -32,7 +31,7 @@ fn main() {
     //~^ cast_lossless
 
     // Test with an expression wrapped in parens
-    let _ = (true & false) as u16;
+    let _ = (true | false) as u16;
     //~^ cast_lossless
 
     let _ = true as U8;
@@ -67,4 +66,3 @@ fn msrv_1_28() {
     let _ = true as u8;
     //~^ cast_lossless
 }
-

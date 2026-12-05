@@ -169,15 +169,6 @@ LL -     let _ = (true | false) as u16;
 LL +     let _ = u16::from(true | false);
    |
 
-error: this operation has no effect
-  --> tests/ui/cast_lossless_bool.rs:34:13
-   |
-LL |     let _ = (true | false) as u16;
-   |             ^^^^^^^^^^^^^^ help: consider reducing it to: `true`
-   |
-   = note: `-D clippy::identity-op` implied by `-D warnings`
-   = help: to override `-D warnings` add `#[allow(clippy::identity_op)]`
-
 error: casts from `bool` to `u8` can be expressed infallibly using `From`
   --> tests/ui/cast_lossless_bool.rs:37:13
    |
@@ -204,5 +195,5 @@ LL -     let _ = true as u8;
 LL +     let _ = u8::from(true);
    |
 
-error: aborting due to 16 previous errors
+error: aborting due to 15 previous errors
 

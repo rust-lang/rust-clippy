@@ -1125,7 +1125,6 @@ impl<'tcx> LateLintPass<'tcx> for Operators {
                 let bin_op = op.node.into();
                 if !e.span.from_expansion() {
                     decimal_bitwise_operands::check(cx, bin_op, lhs, rhs);
-                    identity_op::check(cx, e, bin_op, lhs, rhs);
                 }
                 self.arithmetic_context.check_binary(cx, e, bin_op, lhs, rhs);
                 misrefactored_assign_op::check(cx, e, bin_op, lhs, rhs);

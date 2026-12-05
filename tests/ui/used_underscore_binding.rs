@@ -1,6 +1,5 @@
 //@aux-build:proc_macros.rs
 
-#![allow(clippy::identity_op)]
 #![warn(clippy::used_underscore_binding)]
 #![expect(clippy::explicit_auto_deref, clippy::no_effect)]
 

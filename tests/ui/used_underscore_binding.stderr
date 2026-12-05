@@ -180,27 +180,6 @@ note: binding is defined here
 LL |                 let _a = 0;
    |                     ^^
 
-error: this operation has no effect
-  --> tests/ui/used_underscore_binding.rs:101:9
-   |
-LL |         _a += 0;
-   |         ^^^^^^^ help: consider reducing it to: `_a`
-   |
-   = note: `-D clippy::identity-op` implied by `-D warnings`
-   = help: to override `-D warnings` add `#[allow(clippy::identity_op)]`
-
-error: this operation has no effect
-  --> tests/ui/used_underscore_binding.rs:102:9
-   |
-LL |         _b.0 -= 0;
-   |         ^^^^^^^^^ help: consider reducing it to: `_b.0`
-
-error: this operation has no effect
-  --> tests/ui/used_underscore_binding.rs:103:9
-   |
-LL |         _b.1 |= 0;
-   |         ^^^^^^^^^ help: consider reducing it to: `_b.1`
-
 error: used underscore-prefixed binding
   --> tests/ui/used_underscore_binding.rs:105:9
    |
@@ -309,5 +288,5 @@ note: binding is defined here
 LL |             _x: u32,
    |             ^^^^^^^
 
-error: aborting due to 27 previous errors
+error: aborting due to 24 previous errors
 
