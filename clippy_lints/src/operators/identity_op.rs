@@ -207,7 +207,7 @@ fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContex
     let const_val = ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs);
     let (_is_int, v) = match const_val {
         Some(Constant::Int(v)) => (true, v),
-        Some(Constant::Bool(v)) => (false, if v { 1 } else { 0 }),
+        Some(Constant::Bool(v)) => (false, u128::from(v)),
         _ => return false,
     };
     let check = match *cx.typeck_results().expr_ty(e).peel_refs().kind() {
@@ -216,15 +216,12 @@ fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContex
         ty::Bool => 1,
         _ => return false,
     };
-    if match m {
+    match m {
         0 => v == 0,
         -1 => v == check,
         1 => v == 1,
         _ => unreachable!(),
-    } {
-        return true;
     }
-    false
 }
 
 fn span_ineffective_operation(
