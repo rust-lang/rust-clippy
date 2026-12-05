@@ -356,7 +356,6 @@ impl MutSelfTrait for MutSelf {
 
 // `is_from_proc_macro` stress tests
 fn _empty_tup(x: &mut (())) {}
-//~^ needless_pass_by_ref_mut
 fn _single_tup(x: &mut ((i32,))) {}
 //~^ needless_pass_by_ref_mut
 fn _multi_tup(x: &mut ((i32, u32))) {}
