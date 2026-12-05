@@ -2,6 +2,8 @@
 
 #![warn(clippy::implicit_return)]
 #![expect(clippy::needless_bool, clippy::needless_return, clippy::never_loop)]
+#![feature(explicit_tail_calls)]
+#![allow(incomplete_features)]
 
 extern crate proc_macros;
 use proc_macros::with_span;
@@ -219,4 +221,12 @@ fn desugared_closure_14446() {
     let _ = async || -> bool {
         return foo().await;
     };
+}
+
+fn identity(x: i32) -> i32 {
+    return x;
+}
+
+fn test_become_in_tail_position(x: i32) -> i32 {
+    become identity(x)
 }
