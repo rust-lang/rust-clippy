@@ -31,25 +31,25 @@ fn main() {
     #[deprecated(note = "kinda weird to deprecate everything inside too")]
     mod module {
         #[deprecated]
-            struct DeprecatedStruct {
+        struct DeprecatedStruct {
             #[deprecated]
-                    deprecated_field: u32,
+            deprecated_field: u32,
         }
 
         #[expect(deprecated, reason = "using a deprecated struct by way of impl for it")]
         #[deprecated]
-            impl DeprecatedStruct {
+        impl DeprecatedStruct {
             #[deprecated]
-                    fn deprecated_method() {}
+            fn deprecated_method() {}
         }
 
         #[deprecated]
-            trait DeprecatedTrait {
+        trait DeprecatedTrait {
             #[deprecated]
-                    fn trait_method();
+            fn trait_method();
 
             #[deprecated]
-                    fn default_trait_method() {}
+            fn default_trait_method() {}
         }
     }
 
@@ -103,4 +103,3 @@ fn main() {
     #[cfg_attr(false, deprecated = "the note above me never lies")]
     fn cfg_false_has_note_eq() {}
 }
-
