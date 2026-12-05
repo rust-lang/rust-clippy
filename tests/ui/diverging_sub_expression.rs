@@ -1,6 +1,8 @@
 #![warn(clippy::diverging_sub_expression)]
 #![expect(clippy::match_same_arms, clippy::overly_complex_bool_expr)]
 #![allow(clippy::nonminimal_bool)]
+#![feature(explicit_tail_calls)]
+#![allow(incomplete_features)]
 
 #[allow(clippy::empty_loop)]
 fn diverge() -> ! {
@@ -80,4 +82,13 @@ fn foobar() {
 fn ignore_todo() {
     let x: u32 = todo!();
     println!("{x}");
+}
+
+fn tail_call_to_diverging_function() -> ! {
+    become diverge();
+}
+
+fn tail_call_with_diverging_argument(_: i32) -> i32 {
+    become std::convert::identity::<i32>(diverge());
+    //~^ diverging_sub_expression
 }
