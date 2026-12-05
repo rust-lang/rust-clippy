@@ -1,5 +1,6 @@
 use clippy_config::Conf;
-use clippy_utils::{diagnostics::span_lint_and_help, msrvs::Msrv};
+use clippy_utils::diagnostics::span_lint_and_help;
+use clippy_utils::msrvs::Msrv;
 use clippy_utils::{msrvs, span_contains_cfg};
 use rustc_hir::{Item, ItemKind};
 use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
@@ -50,6 +51,8 @@ declare_clippy_lint! {
     "enum with no variants"
 }
 
+impl_lint_pass!(EmptyEnums => [EMPTY_ENUMS]);
+
 pub struct EmptyEnums {
     msrv: Msrv,
 }
@@ -59,8 +62,6 @@ impl EmptyEnums {
         Self { msrv: conf.msrv.into() }
     }
 }
-
-impl_lint_pass!(EmptyEnums => [EMPTY_ENUMS]);
 
 impl LateLintPass<'_> for EmptyEnums {
     fn check_item(&mut self, cx: &LateContext<'_>, item: &Item<'_>) {
