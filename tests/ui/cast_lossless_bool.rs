@@ -32,7 +32,7 @@ fn main() {
     //~^ cast_lossless
 
     // Test with an expression wrapped in parens
-    let _ = (true | false) as u16;
+    let _ = (true & false) as u16;
     //~^ cast_lossless
 
     let _ = true as U8;
