@@ -70,7 +70,12 @@ impl LateLintPass<'_> for DefaultConstructedUnitStructs {
             // make sure we have a struct with no fields (unit struct)
             && let ty::Adt(def, _) = cx.typeck_results().expr_ty(expr).kind()
             && def.is_struct()
-            && !cx.tcx.generics_of(def.did()).own_params.iter().any(|p| matches!(p.kind, ty::GenericParamDefKind::Const { .. }))
+            && !cx
+                .tcx
+                .generics_of(def.did())
+                .own_params
+                .iter()
+                .any(|p| matches!(p.kind, ty::GenericParamDefKind::Const { .. }))
             && let var @ ty::VariantDef { ctor: Some((hir::def::CtorKind::Const, _)), .. } = def.non_enum_variant()
             && !var.is_field_list_non_exhaustive()
             && !expr.span.from_expansion() && !qpath.span().from_expansion()
