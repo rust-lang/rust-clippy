@@ -81,3 +81,27 @@ fn ignore_todo() {
     let x: u32 = todo!();
     println!("{x}");
 }
+
+fn diverging_if_condition(cond: bool) {
+    if cond || diverge() {
+        //~^ diverging_sub_expression
+        println!("condition was true");
+    };
+}
+
+fn consume(_: i32) {}
+
+fn consume_unit(_: ()) {}
+
+fn diverging_argument_in_if_body_tail(cond: bool) {
+    if cond {
+        consume(diverge())
+        //~^ diverging_sub_expression
+    };
+}
+
+#[allow(clippy::unit_arg)]
+fn diverging_argument_in_block_tail_used_as_argument() {
+    consume_unit({ consume(diverge()) });
+    //~^ diverging_sub_expression
+}

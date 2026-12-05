@@ -19,6 +19,7 @@ fn maybe_side_effect() -> bool {
     true
 }
 
+#[allow(clippy::diverging_sub_expression)]
 fn main() {
     // Lint
     
