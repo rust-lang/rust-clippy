@@ -652,7 +652,10 @@ pub struct PostExpansionEarlyAttributes {
 
 impl PostExpansionEarlyAttributes {
     pub fn new(conf: &'static Conf) -> Self {
-        Self { msrv: conf.msrv.into(), current_item_is_public: true }
+        Self {
+            msrv: conf.msrv.into(),
+            current_item_is_public: true,
+        }
     }
 }
 
@@ -692,7 +695,12 @@ impl EarlyLintPass for PostExpansionEarlyAttributes {
             && !attr.span.in_external_macro(cx.sess().source_map())
             && !is_from_proc_macro(cx, attr)
         {
-            deprecated_attributes_without_fields::check_fields(cx, attr.meta_item_list().as_deref(), attr, self.current_item_is_public);
+            deprecated_attributes_without_fields::check_fields(
+                cx,
+                attr.meta_item_list().as_deref(),
+                attr,
+                self.current_item_is_public,
+            );
         }
 
         if attr.has_name(sym::should_panic) {

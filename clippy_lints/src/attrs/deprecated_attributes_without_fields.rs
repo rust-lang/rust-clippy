@@ -6,7 +6,12 @@ use rustc_errors::Applicability;
 use rustc_lint::EarlyContext;
 use rustc_span::sym;
 
-pub(super) fn check_fields<'cx>(cx: &EarlyContext<'cx>, items: Option<&[MetaItemInner]>, attr: &'cx Attribute, check_since: bool) {
+pub(super) fn check_fields<'cx>(
+    cx: &EarlyContext<'cx>,
+    items: Option<&[MetaItemInner]>,
+    attr: &'cx Attribute,
+    check_since: bool,
+) {
     let mut has_note = attr.value_span().is_some();
     let mut has_since = false;
 
