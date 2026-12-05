@@ -194,3 +194,13 @@ fn collect_after_windows(slice: &[u8]) {
         println!("{} {}", pair[0], pair[1]);
     }
 }
+
+fn slice_windows_literal_size_on_raw_pointer_deref(raw_slice_pointer: *const [u8]) {
+    unsafe {
+        // expected: `(*raw_slice_pointer).array_windows::<2>()`
+        for pair in (*raw_slice_pointer).windows(2) {
+            //~^ const_size_windows
+            println!("{} {}", pair[0], pair[1]);
+        }
+    }
+}

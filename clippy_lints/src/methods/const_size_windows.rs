@@ -4,6 +4,7 @@ use clippy_utils::diagnostics::span_lint_and_then;
 use clippy_utils::msrvs::Msrv;
 use clippy_utils::res::{MaybeDef as _, MaybeTypeckRes as _};
 use clippy_utils::source::snippet_opt;
+use clippy_utils::sugg::Sugg;
 use clippy_utils::ty::{deref_chain, implements_trait};
 use clippy_utils::visitors::is_const_param_evaluatable;
 use clippy_utils::{contains_name, msrvs, sym};
@@ -14,7 +15,7 @@ use rustc_hir::def_id::DefId;
 use rustc_hir::{Expr, ExprKind, UnOp};
 use rustc_lint::LateContext;
 use rustc_middle::ty::{AssocTag, EarlyBinder, Ty, Unnormalized};
-use rustc_span::{Span, Symbol};
+use rustc_span::{Span, Symbol, SyntaxContext};
 
 const ARRAY_WINDOWS: Symbol = sym::array_windows;
 const WINDOWS: Symbol = sym::windows;
@@ -74,7 +75,7 @@ pub(super) fn check<'tcx>(
                     span_location,
                     code,
                     destructuring_example,
-                }) = compute_suggestion(cx, recv, size_arg)
+                }) = compute_suggestion(cx, recv, size_arg, expr.span.ctxt())
                 {
                     let span = match span_location {
                         SpanLocation::MethodCall => call_span,
@@ -114,6 +115,7 @@ fn compute_suggestion<'tcx>(
     cx: &LateContext<'tcx>,
     recv: &'tcx Expr<'tcx>,
     size_arg: &'tcx Expr<'tcx>,
+    syntax_cx: SyntaxContext,
 ) -> Option<Suggestion> {
     let recv_snippet = snippet_opt(cx, recv.span.source_callsite())?;
     let size_arg_snippet = snippet_opt(cx, size_arg.span.source_callsite())?;
@@ -131,7 +133,7 @@ fn compute_suggestion<'tcx>(
             SpanLocation::EntireExpression,
             format!(
                 "<[_]>::{ARRAY_WINDOWS}::<{size_generic_const_arg}>({})",
-                normalize_expr_to_single_ref(cx, recv)?
+                normalize_expr_to_single_ref(cx, recv, syntax_cx)?
             ),
         )
     } else {
@@ -145,12 +147,15 @@ fn compute_suggestion<'tcx>(
         build_destructured_array(cx, size_arg).and_then(|DestructuredArray { array_snippet, extent }| {
             let iterator_expr_snippet = match extent {
                 DestructuringExtent::Full if is_ucfs_required => {
-                    format!("<[_]>::{ARRAY_WINDOWS}({})", normalize_expr_to_single_ref(cx, recv)?)
+                    format!(
+                        "<[_]>::{ARRAY_WINDOWS}({})",
+                        normalize_expr_to_single_ref(cx, recv, syntax_cx)?
+                    )
                 },
                 DestructuringExtent::Full => format!("{recv_snippet}.{ARRAY_WINDOWS}()"),
                 DestructuringExtent::Partial if is_ucfs_required => format!(
                     "<[_]>::{ARRAY_WINDOWS}::<{size_generic_const_arg}>({})",
-                    normalize_expr_to_single_ref(cx, recv)?
+                    normalize_expr_to_single_ref(cx, recv, syntax_cx)?
                 ),
                 DestructuringExtent::Partial => format!("{recv_snippet}.{ARRAY_WINDOWS}::<{size_generic_const_arg}>()"),
             };
@@ -244,29 +249,44 @@ fn trait_declares_array_windows(cx: &LateContext<'_>, trait_def_id: DefId) -> bo
         .any(|item| item.tag() == AssocTag::Fn)
 }
 
-/// Attempt to produce a snippet of type &T by removing/adding `&` and `*` operators.
-/// If this is not possible, return `None`.
-/// Stops at macro expansion.
+/// Attempt to produce a snippet that coerces to `&T`.
+///
+/// Attempts this by removing/adding `&` and `*` operators. Stops at macro expansion.
 ///
 /// Examples:
 /// if `expr` is of type `T` -> `&expr`
-/// if `expr` is of type `&T` -> `expr`
-/// if `expr` is of type `&&T` -> `*expr`
-fn normalize_expr_to_single_ref(cx: &LateContext<'_>, recv: &Expr<'_>) -> Option<String> {
+/// if `expr` is of type `&T` or `&&T` or `&&&T` -> `expr`
+fn normalize_expr_to_single_ref<'tcx>(
+    cx: &LateContext<'tcx>,
+    expr: &Expr<'tcx>,
+    syntax_cx: SyntaxContext,
+) -> Option<String> {
+    let peel = |expr: &Expr<'tcx>| match expr.kind {
+        _ if expr.span.from_expansion() => None,
+        ExprKind::AddrOf(_, _, inner) => Some(inner),
+        ExprKind::Unary(UnOp::Deref, inner) if !cx.typeck_results().expr_ty(inner).is_raw_ptr() => Some(inner),
+        _ => None,
+    };
+
     // Peel & and * until we reach macro expansion or core referent
-    let mut referent = recv;
-    while !referent.span.from_expansion()
-        && let ExprKind::AddrOf(_, _, inner) | ExprKind::Unary(UnOp::Deref, inner) = referent.kind
-    {
+    let mut referent = expr;
+    while let Some(inner) = peel(referent) {
         referent = inner;
     }
 
     let referent_snippet = snippet_opt(cx, referent.span.source_callsite())?;
-    let snippet = if cx.typeck_results().expr_ty(referent).is_ref() {
-        referent_snippet
+    let referent_sugg = Sugg::hir_with_context(
+        cx,
+        referent,
+        syntax_cx,
+        &referent_snippet,
+        &mut Applicability::Unspecified,
+    );
+    let normalized_sugg = if cx.typeck_results().expr_ty(referent).is_ref() {
+        referent_sugg.strip_paren()
     } else {
-        format!("&{referent_snippet}")
+        referent_sugg.strip_paren().addr()
     };
 
-    Some(snippet)
+    Some(normalized_sugg.to_string())
 }

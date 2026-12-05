@@ -10,6 +10,7 @@ trait DefinesArrayWindows {
 struct ArrayWindowsStub;
 
 impl DefinesArrayWindows for Vec<ArrayWindowsStub> {}
+impl DefinesArrayWindows for &[ArrayWindowsStub] {}
 
 mod array_methods_mod {
     trait InnerDefinesArrayWindows {
@@ -116,6 +117,24 @@ fn array_windows_implemented_by_trait_with_deref_coercion(
         //~^ const_size_windows
         let pair: &[ArrayWindowsStub] = pair;
         println!("{:#?} {:#?}", pair[0], pair[1]);
+    }
+}
+
+fn array_windows_implemented_by_trait_with_vec_raw_pointer_deref(raw_pointer: *const Vec<ArrayWindowsStub>) {
+    unsafe {
+        for pair in <[_]>::array_windows::<2>(&*raw_pointer) {
+            //~^ const_size_windows
+            println!("{:#?} {:#?}", pair[0], pair[1]);
+        }
+    }
+}
+
+fn array_windows_implemented_by_trait_with_slice_raw_pointer_deref(raw_pointer: *const [ArrayWindowsStub]) {
+    unsafe {
+        for pair in <[_]>::array_windows::<2>(&*raw_pointer) {
+            //~^ const_size_windows
+            println!("{:#?} {:#?}", pair[0], pair[1]);
+        }
     }
 }
 

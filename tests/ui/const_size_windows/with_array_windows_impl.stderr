@@ -1,5 +1,5 @@
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:28:21
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:29:21
    |
 LL |     for pair in vec.windows(2) {
    |                 ----^^^^^^^^^^
@@ -11,7 +11,7 @@ LL |     for pair in vec.windows(2) {
    = help: to override `-D warnings` add `#[allow(clippy::const_size_windows)]`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:36:21
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:37:21
    |
 LL |     for pair in vec.windows(2) {
    |                 ----^^^^^^^^^^
@@ -21,7 +21,7 @@ LL |     for pair in vec.windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&vec)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:56:21
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:57:21
    |
 LL |     for pair in vec.windows(2) {
    |                 ----^^^^^^^^^^
@@ -31,7 +31,7 @@ LL |     for pair in vec.windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&vec)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:65:76
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:66:76
    |
 LL |     for pair in vec![ArrayWindowsStub, ArrayWindowsStub, ArrayWindowsStub].windows(2) {
    |                 -----------------------------------------------------------^^^^^^^^^^
@@ -41,7 +41,7 @@ LL |     for pair in vec![ArrayWindowsStub, ArrayWindowsStub, ArrayWindowsStub].
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&vec![ArrayWindowsStub, ArrayWindowsStub, ArrayWindowsStub])`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:73:21
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:74:21
    |
 LL |     for pair in vec.windows(2) {
    |                 ----^^^^^^^^^^
@@ -51,7 +51,7 @@ LL |     for pair in vec.windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(vec)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:81:24
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:82:24
    |
 LL |     for pair in (*vec).windows(2) {
    |                 -------^^^^^^^^^^
@@ -61,7 +61,7 @@ LL |     for pair in (*vec).windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(vec)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:95:24
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:96:24
    |
 LL |     for pair in (&vec).windows(2) {
    |                 -------^^^^^^^^^^
@@ -71,7 +71,7 @@ LL |     for pair in (&vec).windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&vec)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:105:41
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:106:41
    |
 LL |     for pair in (*derefs_into_vec_stub).windows(2) {
    |                 ------------------------^^^^^^^^^^
@@ -81,7 +81,7 @@ LL |     for pair in (*derefs_into_vec_stub).windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&derefs_into_vec_stub)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:115:38
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:116:38
    |
 LL |     for pair in derefs_into_vec_stub.windows(2) {
    |                 ---------------------^^^^^^^^^^
@@ -91,7 +91,27 @@ LL |     for pair in derefs_into_vec_stub.windows(2) {
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&derefs_into_vec_stub)`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:127:21
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:125:36
+   |
+LL |         for pair in (*raw_pointer).windows(2) {
+   |                     ---------------^^^^^^^^^^
+   |                     |
+   |                     help: try: `<[_]>::array_windows::<2>(&*raw_pointer)`
+   |
+   = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&*raw_pointer)`
+
+error: using `slice::windows` with a constant size instead of `slice::array_windows`
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:134:36
+   |
+LL |         for pair in (*raw_pointer).windows(2) {
+   |                     ---------------^^^^^^^^^^
+   |                     |
+   |                     help: try: `<[_]>::array_windows::<2>(&*raw_pointer)`
+   |
+   = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&*raw_pointer)`
+
+error: using `slice::windows` with a constant size instead of `slice::array_windows`
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:146:21
    |
 LL |     for pair in vec.windows(2) {
    |                     ^^^^^^^^^^ help: try: `array_windows::<2>()`
@@ -99,7 +119,7 @@ LL |     for pair in vec.windows(2) {
    = note: this allows array destructuring: `for [left, right] in vec.array_windows()`
 
 error: using `slice::windows` with a constant size instead of `slice::array_windows`
-  --> tests/ui/const_size_windows/with_array_windows_impl.rs:151:56
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:170:56
    |
 LL |     for pair in double_borrowed_vec![Stub, Stub, Stub].windows(2) {
    |                 ---------------------------------------^^^^^^^^^^
@@ -108,5 +128,5 @@ LL |     for pair in double_borrowed_vec![Stub, Stub, Stub].windows(2) {
    |
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(double_borrowed_vec![Stub, Stub, Stub])`
 
-error: aborting due to 11 previous errors
+error: aborting due to 13 previous errors
 
