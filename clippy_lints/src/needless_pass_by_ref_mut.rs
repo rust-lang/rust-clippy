@@ -268,7 +268,13 @@ impl<'tcx> LateLintPass<'tcx> for NeedlessPassByRefMut<'tcx> {
                 if let rustc_hir::TyKind::Ref(_, inner_ty, _) = input.kind {
                     // Avoid producing invalid suggestions for parenthesized inner types
                     // (e.g. `&mut (())`), see #18082.
-                    if cx.tcx.sess.source_map().span_to_snippet(inner_ty.span).map_or(false, |s| s.starts_with('(')) {
+                    if cx
+                        .tcx
+                        .sess
+                        .source_map()
+                        .span_to_snippet(inner_ty.span)
+                        .map_or(false, |s| s.starts_with('('))
+                    {
                         continue;
                     }
                     let Some(after_mut_span) = cx.tcx.sess.source_map().span_extend_to_prev_str(
