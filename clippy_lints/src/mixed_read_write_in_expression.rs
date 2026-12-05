@@ -122,7 +122,7 @@ struct DivergenceVisitor<'a, 'tcx> {
 impl<'tcx> DivergenceVisitor<'_, 'tcx> {
     fn maybe_walk_expr(&mut self, e: &'tcx Expr<'_>) {
         match e.kind {
-            ExprKind::Closure(..) | ExprKind::If(..) | ExprKind::Loop(..) => {},
+            ExprKind::Closure(..) | ExprKind::Loop(..) => {},
             ExprKind::Match(e, arms, _) => {
                 self.visit_expr(e);
                 for arm in arms {
@@ -133,6 +133,7 @@ impl<'tcx> DivergenceVisitor<'_, 'tcx> {
                     self.maybe_walk_expr(arm.body);
                 }
             },
+            ExprKind::If(cond, _, _) => self.visit_expr(cond),
             _ => walk_expr(self, e),
         }
     }

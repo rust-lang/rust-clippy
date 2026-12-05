@@ -67,5 +67,11 @@ error: sub-expression diverges
 LL |             _ => true || break,
    |                          ^^^^^
 
-error: aborting due to 11 previous errors
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:86:16
+   |
+LL |     if cond || diverge() {
+   |                ^^^^^^^^^
+
+error: aborting due to 12 previous errors
 

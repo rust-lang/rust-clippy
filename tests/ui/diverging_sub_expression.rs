@@ -81,3 +81,10 @@ fn ignore_todo() {
     let x: u32 = todo!();
     println!("{x}");
 }
+
+fn diverging_if_condition(cond: bool) {
+    if cond || diverge() {
+        //~^ diverging_sub_expression
+        println!("condition was true");
+    };
+}
