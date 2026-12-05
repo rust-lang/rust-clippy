@@ -115,7 +115,6 @@ fn sufficient_msrv() {
 
 fn issue16532() {
     // Literals with small promoted values should not lint (issue #16532)
-    let dur = Duration::from_secs(60);
     let dur = Duration::from_secs(180);
     let dur = Duration::from_millis(5_000);
     let dur = Duration::from_millis(1_000);
@@ -128,6 +127,8 @@ fn issue16532() {
     let dur = Duration::from_mins(720);
     //~^ duration_suboptimal_units
     let dur = Duration::from_secs(660);
+    //~^ duration_suboptimal_units
+    let dur = Duration::from_secs(60);
     //~^ duration_suboptimal_units
 
     // Expressions should always be promoted, as they show intent to use a larger unit

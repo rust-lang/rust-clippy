@@ -97,7 +97,7 @@ impl LateLintPass<'_> for DurationSuboptimalUnits {
             // easier (e.g. changing 1_000 to 1_200 without also changing the function name).
             // For expressions (e.g. `10 * 60`), always lint since the expression already
             // signals intent to compute a converted value.
-            && (!matches!(arg.kind, ExprKind::Lit(_)) || promoted_value > 10)
+            && (!matches!(arg.kind, ExprKind::Lit(_)) || promoted_value >= 1)
             && !expr.span.in_external_macro(cx.sess().source_map())
         {
             span_lint_and_then(
