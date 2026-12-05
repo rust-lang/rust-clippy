@@ -113,6 +113,14 @@ impl<'tcx> LateLintPass<'tcx> for EvalOrderDependence {
             StmtKind::Item(..) => {},
         }
     }
+
+    fn check_block(&mut self, cx: &LateContext<'tcx>, block: &'tcx Block<'_>) {
+        if !block.span.from_expansion()
+            && let Some(tail) = block.expr
+        {
+            DivergenceVisitor { cx }.maybe_walk_expr(tail);
+        }
+    }
 }
 
 struct DivergenceVisitor<'a, 'tcx> {
@@ -138,33 +146,18 @@ impl<'tcx> DivergenceVisitor<'_, 'tcx> {
         }
     }
 
-    fn report_diverging_sub_expr(&self, e: &Expr<'_>) {
-        if let Some(macro_call) = root_macro_call_first_node(self.cx, e)
-            && self.cx.tcx.is_diagnostic_item(sym::todo_macro, macro_call.def_id)
-        {
-            return;
-        }
-        span_lint(self.cx, DIVERGING_SUB_EXPRESSION, e.span, "sub-expression diverges");
-    }
-}
-
-fn stmt_might_diverge(stmt: &Stmt<'_>) -> bool {
-    !matches!(stmt.kind, StmtKind::Item(..))
-}
-
-impl<'tcx> Visitor<'tcx> for DivergenceVisitor<'_, 'tcx> {
-    fn visit_expr(&mut self, e: &'tcx Expr<'_>) {
+    fn check_current_expr(&mut self, e: &'tcx Expr<'_>) {
         match e.kind {
             // fix #10776
             ExprKind::Block(block, ..) => match (block.stmts, block.expr) {
                 (stmts, Some(e)) if stmts.iter().all(|stmt| !stmt_might_diverge(stmt)) => {
-                    self.visit_expr(e);
+                    self.check_current_expr(e);
                 },
                 ([first @ .., stmt], None)
                     if first.iter().all(|stmt| !stmt_might_diverge(stmt))
                         && let StmtKind::Expr(e) | StmtKind::Semi(e) = stmt.kind =>
                 {
-                    self.visit_expr(e);
+                    self.check_current_expr(e);
                 },
                 _ => {},
             },
@@ -190,6 +183,25 @@ impl<'tcx> Visitor<'tcx> for DivergenceVisitor<'_, 'tcx> {
                 // to begin with
             },
         }
+    }
+
+    fn report_diverging_sub_expr(&self, e: &Expr<'_>) {
+        if let Some(macro_call) = root_macro_call_first_node(self.cx, e)
+            && self.cx.tcx.is_diagnostic_item(sym::todo_macro, macro_call.def_id)
+        {
+            return;
+        }
+        span_lint(self.cx, DIVERGING_SUB_EXPRESSION, e.span, "sub-expression diverges");
+    }
+}
+
+fn stmt_might_diverge(stmt: &Stmt<'_>) -> bool {
+    !matches!(stmt.kind, StmtKind::Item(..))
+}
+
+impl<'tcx> Visitor<'tcx> for DivergenceVisitor<'_, 'tcx> {
+    fn visit_expr(&mut self, e: &'tcx Expr<'_>) {
+        self.check_current_expr(e);
         self.maybe_walk_expr(e);
     }
     fn visit_block(&mut self, _: &'tcx Block<'_>) {

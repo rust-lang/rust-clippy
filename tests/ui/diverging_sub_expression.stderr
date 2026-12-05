@@ -73,5 +73,17 @@ error: sub-expression diverges
 LL |     if cond || diverge() {
    |                ^^^^^^^^^
 
-error: aborting due to 12 previous errors
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:98:17
+   |
+LL |         consume(diverge())
+   |                 ^^^^^^^^^
+
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:105:28
+   |
+LL |     consume_unit({ consume(diverge()) });
+   |                            ^^^^^^^^^
+
+error: aborting due to 14 previous errors
 
