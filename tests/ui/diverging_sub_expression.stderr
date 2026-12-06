@@ -74,16 +74,16 @@ LL |     if cond || diverge() {
    |                ^^^^^^^^^
 
 error: sub-expression diverges
-  --> tests/ui/diverging_sub_expression.rs:98:17
+  --> tests/ui/diverging_sub_expression.rs:94:36
    |
-LL |         consume(diverge())
-   |                 ^^^^^^^^^
+LL |         std::hint::black_box::<()>(diverge())
+   |                                    ^^^^^^^^^
 
 error: sub-expression diverges
-  --> tests/ui/diverging_sub_expression.rs:105:28
+  --> tests/ui/diverging_sub_expression.rs:100:56
    |
-LL |     consume_unit({ consume(diverge()) });
-   |                            ^^^^^^^^^
+LL |     std::hint::black_box({ std::hint::black_box::<i32>(diverge()) });
+   |                                                        ^^^^^^^^^
 
 error: aborting due to 14 previous errors
 

@@ -89,19 +89,14 @@ fn diverging_if_condition(cond: bool) {
     };
 }
 
-fn consume(_: i32) {}
-
-fn consume_unit(_: ()) {}
-
 fn diverging_argument_in_if_body_tail(cond: bool) {
     if cond {
-        consume(diverge())
+        std::hint::black_box::<()>(diverge())
         //~^ diverging_sub_expression
     };
 }
 
-#[allow(clippy::unit_arg)]
 fn diverging_argument_in_block_tail_used_as_argument() {
-    consume_unit({ consume(diverge()) });
+    std::hint::black_box({ std::hint::black_box::<i32>(diverge()) });
     //~^ diverging_sub_expression
 }
