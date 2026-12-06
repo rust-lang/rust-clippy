@@ -126,7 +126,7 @@ declare_clippy_lint! {
     /// #[deprecated(note = "foo was rarely used. Users should instead use bar")]
     /// pub fn foo() { /* ... */ }
     /// ```
-    #[clippy::version = "1.100.0"]
+    #[clippy::version = "1.101.0"]
     pub DEPRECATED_ATTRIBUTES_WITHOUT_NOTE,
     restriction,
     "ensures that all `deprecated` attributes have a `note` field"
@@ -174,7 +174,7 @@ declare_clippy_lint! {
     /// To list the tags which contain that commit, the earliest of which
     /// corresponds to a release would be the version the item was deprecated
     /// in.
-    #[clippy::version = "1.100.0"]
+    #[clippy::version = "1.101.0"]
     pub DEPRECATED_ATTRIBUTES_WITHOUT_SINCE,
     pedantic,
     "ensures that all `deprecated` attributes have a `since` field"

@@ -67,7 +67,7 @@ declare_clippy_lint! {
     ///     }
     /// }
     /// ```
-    #[clippy::version = "1.84.0"]
+    #[clippy::version = "1.101.0"]
     pub UNNECESSARY_BOX_PIN,
     perf,
     "using `Box::pin` where `pin!` suffices"

@@ -26,7 +26,7 @@ declare_clippy_lint! {
     /// let reader = stdin.lock();
     /// ```
 
-    #[clippy::version = "1.97.0"]
+    #[clippy::version = "1.101.0"]
     pub BUFREADER_STDIN,
     pedantic,
     "using `BufReader::new` with `Stdin` or `StdinLock` is unnecessary and less efficient"

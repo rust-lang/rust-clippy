@@ -68,7 +68,7 @@ declare_clippy_lint! {
     ///     }
     /// }
     /// ```
-    #[clippy::version = "1.100.0"]
+    #[clippy::version = "1.101.0"]
     pub TRY_FROM_INSTEAD_OF_FROM_STR,
     style,
     "TryFrom<str> instead of FromStr"
