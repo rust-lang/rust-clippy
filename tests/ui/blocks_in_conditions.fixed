@@ -89,7 +89,7 @@ mod issue_12016 {
     }
 }
 
-#[allow(clippy::diverging_sub_expression)]
+#[expect(clippy::diverging_sub_expression)]
 fn issue_9911() {
     if { return } {}
 
