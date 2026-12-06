@@ -8,8 +8,10 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::{Visitor, walk_expr};
 use rustc_hir::{self as hir, HirId};
+use rustc_hir_typeck::expr_use_visitor::{Delegate, ExprUseVisitor, PlaceBase, PlaceWithHirId};
 use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
-use rustc_middle::ty::{GenericArgKind, Ty, Unnormalized};
+use rustc_middle::mir::FakeReadCause;
+use rustc_middle::ty::{BorrowKind, GenericArgKind, Ty, Unnormalized};
 use rustc_span::symbol::Ident;
 use rustc_span::{DUMMY_SP, Span};
 use std::borrow::Cow;
@@ -77,7 +79,9 @@ impl<'tcx> LateLintPass<'tcx> for SignificantDropTightening<'tcx> {
         let mut ap = AuxParams::new(&mut self.apas, &initial_dummy_stmt);
         StmtsChecker::new(&mut ap, cx, &mut self.type_cache).visit_body(body);
         for apa in ap.apas.values() {
-            if apa.counter <= 1 || !apa.has_expensive_expr_after_last_attr {
+            let can_chain = apa.counter == 2 && apa.last_method_span.is_some();
+
+            if apa.counter <= 1 || !apa.has_expensive_expr_after_last_attr || (apa.was_moved && !can_chain) {
                 continue;
             }
             let first_bind_ident = apa.first_bind_ident.unwrap();
@@ -297,15 +301,17 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                 };
                 modify_apa_params(&mut apa);
                 let _ = self.ap.apas.insert(hir_id, apa);
-            } else {
-                let Some(hir_id) = expr.res_local_id() else {
-                    return;
-                };
-                let Some(apa) = self.ap.apas.get_mut(&hir_id) else {
-                    return;
-                };
+            } else if let Some(hir_id) = expr.res_local_id()
+                && let Some(apa) = self.ap.apas.get_mut(&hir_id)
+            {
                 match self.ap.curr_stmt.kind {
                     hir::StmtKind::Let(local) => {
+                        if let Some(init) = local.init
+                            && moves_local(self.cx, init, hir_id)
+                        {
+                            apa.was_moved = true;
+                        }
+
                         if let hir::PatKind::Binding(binding_mode, _, ident, _) = local.pat.kind {
                             apa.last_bind_ident = Some((binding_mode, ident));
                         }
@@ -321,6 +327,11 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                             apa.last_stmt_span = DUMMY_SP;
                             return;
                         }
+
+                        if moves_local(self.cx, semi_expr, hir_id) {
+                            apa.was_moved = true;
+                        }
+
                         if let hir::ExprKind::MethodCall(_, _, _, span) = semi_expr.kind {
                             apa.last_method_span = Some(span);
                         }
@@ -367,6 +378,9 @@ struct AuxParamsAttr {
     /// `#[has_significant_drop]`.
     has_expensive_expr_after_last_attr: bool,
 
+    /// Whether the tracked local was moved.
+    was_moved: bool,
+
     /// The identifier of the block that involves the first `#[has_significant_drop]`.
     first_block_hir_id: HirId,
     /// The span of the block that involves the first `#[has_significant_drop]`.
@@ -393,6 +407,7 @@ impl Default for AuxParamsAttr {
         Self {
             counter: 0,
             has_expensive_expr_after_last_attr: false,
+            was_moved: false,
             first_block_hir_id: HirId::INVALID,
             first_block_span: DUMMY_SP,
             first_bind_ident: None,
@@ -411,6 +426,39 @@ fn dummy_stmt_expr<'any>(expr: &'any hir::Expr<'any>) -> hir::Stmt<'any> {
         kind: hir::StmtKind::Expr(expr),
         span: DUMMY_SP,
     }
+}
+
+struct MoveDetector {
+    local_id: HirId,
+    found: bool,
+}
+
+impl<'tcx> Delegate<'tcx> for MoveDetector {
+    fn consume(&mut self, moved: &PlaceWithHirId<'tcx>, _: HirId) {
+        if let PlaceBase::Local(id) = moved.place.base
+            && id == self.local_id
+        {
+            self.found = true;
+        }
+    }
+
+    fn use_cloned(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn borrow(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId, _: BorrowKind) {}
+
+    fn mutate(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn fake_read(&mut self, _: &PlaceWithHirId<'tcx>, _: FakeReadCause, _: HirId) {}
+}
+
+fn moves_local<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx hir::Expr<'_>, local_id: HirId) -> bool {
+    let mut delegate = MoveDetector { local_id, found: false };
+
+    ExprUseVisitor::for_clippy(cx, expr.hir_id.owner.def_id, &mut delegate)
+        .walk_expr(expr)
+        .into_ok();
+
+    delegate.found
 }
 
 fn has_drop(cx: &LateContext<'_>, expr: &hir::Expr<'_>, first_bind_ident: Option<Ident>) -> bool {
@@ -439,6 +487,7 @@ fn has_drop(cx: &LateContext<'_>, expr: &hir::Expr<'_>, first_bind_ident: Option
             return true;
         }
     }
+
     false
 }
 

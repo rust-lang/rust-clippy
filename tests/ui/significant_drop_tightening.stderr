@@ -152,5 +152,26 @@ LL ~     let items = get_items(&lock);
 LL +     drop(lock);
    |
 
-error: aborting due to 7 previous errors
+error: temporary with significant `Drop` can be early dropped
+  --> tests/ui/significant_drop_tightening.rs:217:9
+   |
+LL |   fn borrowing_method_in_let_initializer() {
+   |  __________________________________________-
+LL | |     let resource = Resource;
+   | |         ^^^^^^^^
+LL | |
+LL | |     let _ = resource.is_ready();
+...  |
+LL | |     do_heavy_computation_that_takes_time(ready);
+LL | | }
+   | |_- temporary `resource` is currently being dropped at the end of its contained scope
+   |
+   = note: this might lead to unnecessary resource contention
+help: drop the temporary after the end of its last usage
+   |
+LL ~     let ready = resource.is_ready();
+LL +     drop(resource);
+   |
+
+error: aborting due to 8 previous errors
 
