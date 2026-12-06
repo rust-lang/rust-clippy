@@ -5,16 +5,17 @@ use clippy_utils::msrvs::Msrv;
 use clippy_utils::res::{MaybeDef as _, MaybeTypeckRes as _};
 use clippy_utils::source::snippet_opt;
 use clippy_utils::sugg::Sugg;
-use clippy_utils::ty::{deref_chain, implements_trait};
+use clippy_utils::ty::{deref_chain, implements_trait_with_env_from_iter};
 use clippy_utils::visitors::is_const_param_evaluatable;
 use clippy_utils::{contains_name, msrvs, sym};
+use itertools::Itertools as _;
 use rustc_ast::LitKind;
 use rustc_data_structures::packed::Pu128;
 use rustc_errors::Applicability;
 use rustc_hir::def_id::DefId;
 use rustc_hir::{Expr, ExprKind, UnOp};
 use rustc_lint::LateContext;
-use rustc_middle::ty::{AssocTag, EarlyBinder, Ty, Unnormalized};
+use rustc_middle::ty::{AssocTag, EarlyBinder, GenericParamDefKind, Ty, Unnormalized};
 use rustc_span::{Span, Symbol, SyntaxContext};
 
 const ARRAY_WINDOWS: Symbol = sym::array_windows;
@@ -126,9 +127,9 @@ fn compute_suggestion<'tcx>(
         format!("{{ {size_arg_snippet} }}")
     };
 
-    let is_ucfs_required = is_array_windows_method_call_ambiguous(cx, recv);
+    let is_ufcs_required = is_array_windows_method_call_ambiguous(cx, recv);
 
-    let (span_location, code) = if is_ucfs_required {
+    let (span_location, code) = if is_ufcs_required {
         (
             SpanLocation::EntireExpression,
             format!(
@@ -146,14 +147,14 @@ fn compute_suggestion<'tcx>(
     let destructuring_example =
         build_destructured_array(cx, size_arg).and_then(|DestructuredArray { array_snippet, extent }| {
             let iterator_expr_snippet = match extent {
-                DestructuringExtent::Full if is_ucfs_required => {
+                DestructuringExtent::Full if is_ufcs_required => {
                     format!(
                         "<[_]>::{ARRAY_WINDOWS}({})",
                         normalize_expr_to_single_ref(cx, recv, syntax_cx)?
                     )
                 },
                 DestructuringExtent::Full => format!("{recv_snippet}.{ARRAY_WINDOWS}()"),
-                DestructuringExtent::Partial if is_ucfs_required => format!(
+                DestructuringExtent::Partial if is_ufcs_required => format!(
                     "<[_]>::{ARRAY_WINDOWS}::<{size_generic_const_arg}>({})",
                     normalize_expr_to_single_ref(cx, recv, syntax_cx)?
                 ),
@@ -221,7 +222,7 @@ fn is_non_macro_literal(expr: &Expr<'_>) -> bool {
 }
 
 /// We are overly careful with this check: we allow FP because our goal is never allowing FN.
-/// The worst-case scenario of being overly careful is that UCFS is suggested when it isn't strictly
+/// The worst-case scenario of being overly careful is that UFCS is suggested when it isn't strictly
 /// necessary.
 fn is_array_windows_method_call_ambiguous(cx: &LateContext<'_>, recv: &Expr<'_>) -> bool {
     let typeck_results = cx.typeck_results();
@@ -230,16 +231,35 @@ fn is_array_windows_method_call_ambiguous(cx: &LateContext<'_>, recv: &Expr<'_>)
         .flat_map(|ty| deref_chain(cx, ty))
         .collect();
 
-    let recv_may_implements_trait = |trait_def_id: DefId| {
-        candidate_recv_types
-            .iter()
-            .any(|&ty| implements_trait(cx, ty, trait_def_id, &[]))
-    };
-
     cx.tcx
         .visible_traits()
         .filter(|&trait_def_id| trait_declares_array_windows(cx, trait_def_id))
-        .any(recv_may_implements_trait)
+        .cartesian_product(candidate_recv_types)
+        .any(|(conflicting_trait, candidate_recv_type)| {
+            is_trait_potentially_implemented_by_type(cx, conflicting_trait, candidate_recv_type)
+        })
+}
+
+/// Returns true for "maybe", biased towards FP
+fn is_trait_potentially_implemented_by_type<'tcx>(cx: &LateContext<'tcx>, trait_id: DefId, ty: Ty<'tcx>) -> bool {
+    let trait_generics = cx.tcx.generics_of(trait_id);
+    let trait_args: Result<Vec<_>, _> = trait_generics
+        .own_params
+        .iter()
+        .skip(trait_generics.has_self.into())
+        .map(|param| match param.kind {
+            // inference variable (intent: any type)
+            GenericParamDefKind::Type { .. } => Ok(None),
+            // erased lifetime (intent: any lifetime)
+            GenericParamDefKind::Lifetime => Ok(Some(cx.tcx.lifetimes.re_erased.into())),
+            // no way to express "any const", so we short-circuit, defaulting to true
+            GenericParamDefKind::Const { .. } => Err(()),
+        })
+        .collect();
+
+    trait_args
+        .ok()
+        .is_none_or(|args| implements_trait_with_env_from_iter(cx.tcx, cx.typing_env(), ty, trait_id, None, args))
 }
 
 fn trait_declares_array_windows(cx: &LateContext<'_>, trait_def_id: DefId) -> bool {

@@ -138,11 +138,27 @@ fn array_windows_implemented_by_trait_with_slice_raw_pointer_deref(raw_pointer: 
     }
 }
 
+fn array_windows_implemented_by_generic_trait(vec: Vec<u8>) {
+    trait DefinesArrayWindowsGeneric<T> {
+        fn array_windows<const N: usize>(&self);
+    }
+
+    impl<T> DefinesArrayWindowsGeneric<T> for Vec<T> {
+        fn array_windows<const N: usize>(&self) {}
+    }
+
+    for pair in vec.windows(2) {
+        //~^ const_size_windows
+        println!("{:#?} {:#?}", pair[0], pair[1]);
+    }
+}
+
 fn array_windows_not_implemented_by_trait(vec: Vec<String>) {
     #[derive(Debug)]
     struct Stub;
     impl DefinesArrayWindows for Vec<Stub> {}
 
+    // suggests UFCS unnecessarily, we accept this as a FP
     for pair in vec.windows(2) {
         //~^ const_size_windows
         let pair: &[String] = pair;
