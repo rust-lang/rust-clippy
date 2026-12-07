@@ -140,21 +140,22 @@ impl RawStrings {
             let mut following_quote = false;
             let mut req = 0;
             // `once` so a raw string ending in hashes is still checked
-            let num = str.as_bytes().iter().chain(once(&0)).try_fold(0u8, |acc, &b| {
+            let num = str.as_bytes().iter().chain(once(&0)).try_fold(0u8, |mut acc, &b| {
+                if following_quote && b != b'#' {
+                    following_quote = false;
+
+                    if req == max {
+                        return ControlFlow::Break(req);
+                    }
+
+                    acc = acc.max(req);
+                }
+
                 match b {
-                    b'"' if !following_quote => (following_quote, req) = (true, 1),
+                    // a quote ends the previous run of hashes and starts a new one
+                    b'"' => (following_quote, req) = (true, 1),
                     b'#' => req += u8::from(following_quote),
-                    _ => {
-                        if following_quote {
-                            following_quote = false;
-
-                            if req == max {
-                                return ControlFlow::Break(req);
-                            }
-
-                            return ControlFlow::Continue(acc.max(req));
-                        }
-                    },
+                    _ => {},
                 }
 
                 ControlFlow::Continue(acc)

@@ -52,3 +52,11 @@ fn issue_13503() {
     // Test arguments as well
     println!("{}", r"foobar".len());
 }
+
+fn issue_17914() {
+    // a quote right after `"#` starts a new run of hashes
+    _ = r###"r##"Hello, World!"#"##"###;
+    _ = r##"""#"##;
+    _ = r###"a"#"##"###;
+    //~^ needless_raw_string_hashes
+}

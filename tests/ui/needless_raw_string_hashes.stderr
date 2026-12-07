@@ -224,5 +224,17 @@ LL -     println!(r##"SELECT * FROM "posts""##);
 LL +     println!(r#"SELECT * FROM "posts""#);
    |
 
-error: aborting due to 18 previous errors
+error: unnecessary hashes around raw string literal
+  --> tests/ui/needless_raw_string_hashes.rs:60:9
+   |
+LL |     _ = r####"a"#"##"####;
+   |         ^^^^^^^^^^^^^^^^^
+   |
+help: remove one hash from both sides of the string literal
+   |
+LL -     _ = r####"a"#"##"####;
+LL +     _ = r###"a"#"##"###;
+   |
+
+error: aborting due to 19 previous errors
 
