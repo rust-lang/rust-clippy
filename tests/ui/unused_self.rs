@@ -14,6 +14,8 @@ mod unused_self {
         fn unused_self_ref(&self) {}
         //~^ unused_self
 
+        fn unused_self_ref_expected(#[expect(clippy::unused_self)] &self) {}
+
         fn unused_self_mut_ref(&mut self) {}
         //~^ unused_self
 

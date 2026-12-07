@@ -1,5 +1,5 @@
 use clippy_config::Conf;
-use clippy_utils::diagnostics::span_lint_and_help;
+use clippy_utils::diagnostics::span_lint_hir_and_then;
 use clippy_utils::usage::is_todo_unimplemented_stub;
 use clippy_utils::visitors::is_local_used;
 use rustc_hir::{Impl, ImplItem, ImplItemKind, ItemKind};
@@ -66,13 +66,15 @@ impl<'tcx> LateLintPass<'tcx> for UnusedSelf {
             && !is_local_used(cx, body, self_param.pat.hir_id)
             && !is_todo_unimplemented_stub(cx, body.value)
         {
-            span_lint_and_help(
+            span_lint_hir_and_then(
                 cx,
                 UNUSED_SELF,
+                self_param.hir_id,
                 self_param.span,
                 "unused `self` argument",
-                None,
-                "consider refactoring to an associated function",
+                |diag| {
+                    diag.help("consider refactoring to an associated function");
+                },
             );
         }
     }
