@@ -1,6 +1,6 @@
 use clippy_utils::diagnostics::span_lint_and_then;
 use clippy_utils::res::MaybeResPath as _;
-use clippy_utils::source::{indent_of, snippet};
+use clippy_utils::source::{indent_of, snippet, walk_span_to_context};
 use clippy_utils::{expr_or_init, get_clippy_attr, peel_hir_expr_unary, sym};
 use rustc_ast::BindingMode;
 use rustc_data_structures::fx::{FxHashMap, FxIndexMap};
@@ -11,7 +11,7 @@ use rustc_hir::{self as hir, HirId};
 use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
 use rustc_middle::ty::{GenericArgKind, Ty, Unnormalized};
 use rustc_span::symbol::Ident;
-use rustc_span::{DUMMY_SP, Span};
+use rustc_span::{BytePos, DUMMY_SP, Span, SyntaxContext};
 use std::borrow::Cow;
 use std::collections::hash_map::Entry;
 
@@ -80,6 +80,10 @@ impl<'tcx> LateLintPass<'tcx> for SignificantDropTightening<'tcx> {
             if apa.counter <= 1 || !apa.has_expensive_expr_after_last_attr {
                 continue;
             }
+            // The last statement can come from a macro, like `println!`: point at its call site.
+            let Some(last_stmt_span) = stmt_span_in_ctxt(cx, apa.last_stmt_span, apa.first_stmt_span.ctxt()) else {
+                continue;
+            };
             let first_bind_ident = apa.first_bind_ident.unwrap();
             span_lint_and_then(
                 cx,
@@ -111,11 +115,11 @@ impl<'tcx> LateLintPass<'tcx> for SignificantDropTightening<'tcx> {
                         },
                         _ => {
                             diag.span_suggestion(
-                                apa.last_stmt_span.shrink_to_hi(),
+                                last_stmt_span.shrink_to_hi(),
                                 "drop the temporary after the end of its last usage",
                                 format!(
                                     "\n{}drop({});",
-                                    " ".repeat(indent_of(cx, apa.last_stmt_span).unwrap_or(0)),
+                                    " ".repeat(indent_of(cx, last_stmt_span).unwrap_or(0)),
                                     first_bind_ident
                                 ),
                                 Applicability::MaybeIncorrect,
@@ -225,9 +229,10 @@ impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx
             _ => true,
         };
         if has_expensive_stmt {
+            let curr_stmt_span = self.ap.curr_stmt_span();
             for apa in self.ap.apas.values_mut() {
                 let last_stmt_is_not_dummy = apa.last_stmt_span != DUMMY_SP;
-                let last_stmt_is_not_curr = self.ap.curr_stmt.span != apa.last_stmt_span;
+                let last_stmt_is_not_curr = curr_stmt_span != apa.last_stmt_span;
                 let block_equals_curr = self.ap.curr_block_hir_id == apa.first_block_hir_id;
                 let block_is_ancestor = self
                     .cx
@@ -244,6 +249,21 @@ impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx
 
 impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
     fn visit_block(&mut self, block: &'tcx hir::Block<'tcx>) {
+        // The statements of a block that comes from an expansion inside the current statement, like the
+        // one of `println!`, are part of that statement: the last use and the following statements are
+        // tracked with the statement in the visited code, not the ones of the expansion.
+        let enters_expansion = self.ap.outer_stmt_span.is_none()
+            && self.ap.curr_stmt.hir_id != HirId::INVALID
+            && block.span.from_expansion()
+            && block.span.ctxt() != self.ap.curr_block_span.ctxt();
+        let prev = enters_expansion.then(|| {
+            self.ap.outer_stmt_span = Some(self.ap.curr_stmt.span);
+            (
+                self.ap.curr_stmt.clone(),
+                self.ap.curr_block_hir_id,
+                self.ap.curr_block_span,
+            )
+        });
         self.ap.curr_block_hir_id = block.hir_id;
         self.ap.curr_block_span = block.span;
         for stmt in block.stmts {
@@ -259,6 +279,12 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
             self.ap.curr_block_hir_id = block.hir_id;
             self.ap.curr_block_span = block.span;
             self.manage_has_expensive_expr_after_last_attr();
+        }
+        if let Some((curr_stmt, curr_block_hir_id, curr_block_span)) = prev {
+            self.ap.outer_stmt_span = None;
+            self.ap.curr_stmt = curr_stmt;
+            self.ap.curr_block_hir_id = curr_block_hir_id;
+            self.ap.curr_block_span = curr_block_span;
         }
     }
 
@@ -301,33 +327,38 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                 let Some(hir_id) = expr.res_local_id() else {
                     return;
                 };
+                let curr_stmt_span = self.ap.curr_stmt_span();
                 let Some(apa) = self.ap.apas.get_mut(&hir_id) else {
                     return;
                 };
-                match self.ap.curr_stmt.kind {
-                    hir::StmtKind::Let(local) => {
-                        if let hir::PatKind::Binding(binding_mode, _, ident, _) = local.pat.kind {
-                            apa.last_bind_ident = Some((binding_mode, ident));
-                        }
-                        if let Some(local_init) = local.init
-                            && let hir::ExprKind::MethodCall(_, _, _, span) = local_init.kind
-                        {
-                            apa.last_method_span = Some(span);
-                        }
-                    },
-                    hir::StmtKind::Semi(semi_expr) => {
-                        if has_drop(self.cx, semi_expr, apa.first_bind_ident) {
-                            apa.has_expensive_expr_after_last_attr = false;
-                            apa.last_stmt_span = DUMMY_SP;
-                            return;
-                        }
-                        if let hir::ExprKind::MethodCall(_, _, _, span) = semi_expr.kind {
-                            apa.last_method_span = Some(span);
-                        }
-                    },
-                    _ => {},
+                // The `let` and method call of a statement that comes from an expansion are not in the
+                // visited code, so they cannot be part of a suggestion.
+                if self.ap.outer_stmt_span.is_none() {
+                    match self.ap.curr_stmt.kind {
+                        hir::StmtKind::Let(local) => {
+                            if let hir::PatKind::Binding(binding_mode, _, ident, _) = local.pat.kind {
+                                apa.last_bind_ident = Some((binding_mode, ident));
+                            }
+                            if let Some(local_init) = local.init
+                                && let hir::ExprKind::MethodCall(_, _, _, span) = local_init.kind
+                            {
+                                apa.last_method_span = Some(span);
+                            }
+                        },
+                        hir::StmtKind::Semi(semi_expr) => {
+                            if has_drop(self.cx, semi_expr, apa.first_bind_ident) {
+                                apa.has_expensive_expr_after_last_attr = false;
+                                apa.last_stmt_span = DUMMY_SP;
+                                return;
+                            }
+                            if let hir::ExprKind::MethodCall(_, _, _, span) = semi_expr.kind {
+                                apa.last_method_span = Some(span);
+                            }
+                        },
+                        _ => {},
+                    }
                 }
-                apa.last_stmt_span = self.ap.curr_stmt.span;
+                apa.last_stmt_span = curr_stmt_span;
                 modify_apa_params(apa);
             }
         }
@@ -345,6 +376,8 @@ struct AuxParams<'others, 'stmt, 'tcx> {
     curr_block_span: Span,
     /// The current statement that is being visited.
     curr_stmt: Cow<'stmt, hir::Stmt<'tcx>>,
+    /// The span of the statement that contains the expansion that is being visited, if any.
+    outer_stmt_span: Option<Span>,
 }
 
 impl<'others, 'stmt, 'tcx> AuxParams<'others, 'stmt, 'tcx> {
@@ -354,7 +387,13 @@ impl<'others, 'stmt, 'tcx> AuxParams<'others, 'stmt, 'tcx> {
             curr_block_hir_id: HirId::INVALID,
             curr_block_span: DUMMY_SP,
             curr_stmt: Cow::Borrowed(curr_stmt),
+            outer_stmt_span: None,
         }
+    }
+
+    /// The span of the current statement, or of the statement that contains the current expansion.
+    fn curr_stmt_span(&self) -> Span {
+        self.outer_stmt_span.unwrap_or(self.curr_stmt.span)
     }
 }
 
@@ -411,6 +450,18 @@ fn dummy_stmt_expr<'any>(expr: &'any hir::Expr<'any>) -> hir::Stmt<'any> {
         kind: hir::StmtKind::Expr(expr),
         span: DUMMY_SP,
     }
+}
+
+/// Walks `span` up to `ctxt`, and includes the `;` that follows a statement that comes from a macro.
+fn stmt_span_in_ctxt(cx: &LateContext<'_>, span: Span, ctxt: SyntaxContext) -> Option<Span> {
+    let walked = walk_span_to_context(span, ctxt)?;
+    if walked != span {
+        let with_semi = walked.with_hi(walked.hi() + BytePos(1));
+        if snippet(cx, with_semi, "").ends_with(';') {
+            return Some(with_semi);
+        }
+    }
+    Some(walked)
 }
 
 fn has_drop(cx: &LateContext<'_>, expr: &hir::Expr<'_>, first_bind_ident: Option<Ident>) -> bool {
