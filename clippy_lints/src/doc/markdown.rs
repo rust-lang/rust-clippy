@@ -94,7 +94,7 @@ fn check_word(
     /// Checks if a string is upper-camel-case, i.e., starts with an uppercase and
     /// contains at least two uppercase letters (`Clippy` is ok) and one lower-case
     /// letter (`NASA` is ok).
-    /// Plurals are also excluded (`IDs` is ok).
+    /// Plurals (`IDs` is ok) and trailing acronyms (`DirectX`, `OpenGL` are ok) are also excluded.
     fn is_camel_case(s: &str) -> bool {
         if s.starts_with(|c: char| c.is_ascii_digit() | c.is_ascii_lowercase()) {
             return false;
@@ -113,8 +113,14 @@ fn check_word(
             s.strip_suffix('s').unwrap_or(s)
         };
 
-        s.chars().all(char::is_alphanumeric)
-            && s.chars().filter(|&c| c.is_uppercase()).take(2).count() > 1
+        if !s.chars().all(char::is_alphanumeric) {
+            return false;
+        }
+
+        // Ignore trailing acronyms such as `DirectX`, `OpenGL`, `WebGPU`, `Direct3D`, `FooAPI`.
+        let s = s.trim_end_matches(|c: char| c.is_uppercase() || c.is_ascii_digit());
+
+        s.chars().filter(|&c| c.is_uppercase()).take(2).count() > 1
             && s.chars().filter(|&c| c.is_lowercase()).take(1).count() > 0
     }
 

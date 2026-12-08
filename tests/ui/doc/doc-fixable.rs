@@ -278,3 +278,7 @@ unsafe extern "C" {
 /// https://github.com/rust-lang/rust-clippy/pull/12836
 //~^ doc_markdown
 fn check_autofix_for_base_urls() {}
+
+/// Trailing acronyms should be ignored without needing `doc-valid-idents` (#1136):
+/// FooAPI BarXML BazSQL CustomGL Engine3D
+fn issue_1136() {}
