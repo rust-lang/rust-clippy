@@ -69,6 +69,60 @@ impl MyTrait for MyStruct {
     }
 }
 
+// Items
+
+struct InlineStruct<T>(T) where T: Clone;
+//~^ inline_trait_bounds
+
+struct InlineRecordStruct<T, U> where T: Clone + Copy, U: core::fmt::Debug {
+    //~^ inline_trait_bounds
+    a: T,
+    b: U,
+}
+
+struct InlineLifetimeStruct<'a, 'b>(&'a str, &'b str) where 'b: 'a;
+//~^ inline_trait_bounds
+
+struct InlineUnsizedStruct<T>(Box<T>) where T: ?Sized;
+//~^ inline_trait_bounds
+
+struct InlineStructWithDefault<T = u32>(T) where T: Clone;
+//~^ inline_trait_bounds
+
+struct InlineStructWithWhere<T>
+//~^ inline_trait_bounds
+where
+    T: core::fmt::Debug, T: Clone,
+{
+    a: T,
+}
+
+enum InlineEnum<T> where T: Clone {
+    //~^ inline_trait_bounds
+    A(T),
+}
+
+union InlineUnion<T> where T: Copy {
+    //~^ inline_trait_bounds
+    a: T,
+}
+
+trait InlineTrait<T> where T: Clone {}
+//~^ inline_trait_bounds
+
+trait InlineTraitWithSupertrait<T>: Sized where T: Clone {}
+//~^ inline_trait_bounds
+
+impl<T> InlineStruct<T> where T: Clone {}
+//~^ inline_trait_bounds
+
+impl<T> InlineTrait<T> for InlineStruct<T> where T: Clone {}
+//~^ inline_trait_bounds
+
+#[derive(Clone)]
+struct Derived<T>(T) where T: Clone;
+//~^ inline_trait_bounds
+
 //  Should NOT lint
 
 fn where_only<T>()
@@ -81,11 +135,13 @@ fn no_bounds<T, U>() {}
 
 fn no_generics() {}
 
-struct InlineStruct<T: Clone>(T);
+struct WhereOnlyStruct<T>(T)
+where
+    T: Clone;
 
-enum InlineEnum<T: Clone> {
-    A(T),
-}
+impl<T> WhereOnlyStruct<T> where T: Clone {}
+
+struct NoBoundsStruct<T, const N: usize>([T; N]);
 
 #[allow(invalid_type_param_default)]
 //~v inline_trait_bounds
@@ -117,6 +173,11 @@ mod issue17110 {
             x
         }
     }
+
+    struct G<T>(T);
+
+    #[automatically_derived]
+    impl<T: Clone> G<T> {}
 
     #[automatically_derived]
     mod inner {
