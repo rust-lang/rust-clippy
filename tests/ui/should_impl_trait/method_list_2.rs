@@ -104,6 +104,12 @@ impl T {
 
         unimplemented!()
     }
+
+    pub fn to_owned(&self) -> Self {
+        //~^ should_implement_trait
+
+        unimplemented!()
+    }
     // **********
     // part 2 end
     // **********

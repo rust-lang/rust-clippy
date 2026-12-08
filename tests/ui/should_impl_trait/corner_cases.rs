@@ -63,6 +63,11 @@ impl T1 {
     pub fn next<'b>(&'b mut self) -> Option<&'b mut T1> {
         unimplemented!();
     }
+
+    // No error, private function.
+    fn to_owned(&self) -> Self {
+        unimplemented!()
+    }
 }
 
 pub struct T2;
@@ -75,5 +80,32 @@ impl T2 {
     // Should not trigger lint since this is an async function.
     pub async fn next(&mut self) -> Option<Self> {
         None
+    }
+
+    // No error; self is by value.
+    pub fn to_owned(self) -> Self {
+        self
+    }
+}
+
+pub struct T3;
+impl T3 {
+    // No error; different number of arguments.
+    pub fn to_owned(&self, _x: usize) -> Self {
+        unimplemented!()
+    }
+}
+
+pub struct T4;
+impl T4 {
+    // No error; wrong return type.
+    pub fn to_owned(&self) {}
+}
+
+pub struct T5;
+impl T5 {
+    // No error; `String` does not implement `Borrow<T5>`.
+    pub fn to_owned(&self) -> String {
+        String::new()
     }
 }

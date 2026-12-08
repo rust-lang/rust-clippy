@@ -180,5 +180,17 @@ LL | |     }
    |
    = help: consider implementing the trait `std::ops::Sub` or choosing a less ambiguous method name
 
-error: aborting due to 15 previous errors
+error: method `to_owned` can be confused for the standard trait method `std::borrow::ToOwned::to_owned`
+  --> tests/ui/should_impl_trait/method_list_2.rs:108:5
+   |
+LL | /     pub fn to_owned(&self) -> Self {
+LL | |
+LL | |
+LL | |         unimplemented!()
+LL | |     }
+   | |_____^
+   |
+   = help: consider implementing the trait `std::borrow::ToOwned` or choosing a less ambiguous method name
+
+error: aborting due to 16 previous errors
 

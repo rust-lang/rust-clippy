@@ -5377,7 +5377,15 @@ impl<'tcx> LateLintPass<'tcx> for Methods {
             let method_sig = cx.tcx.fn_sig(impl_item.owner_id).instantiate_identity().skip_norm_wip();
             let method_sig = cx.tcx.instantiate_bound_regions_with_erased(method_sig);
             let first_arg_ty_opt = method_sig.inputs().iter().next().copied();
-            should_implement_trait::check_impl_item(cx, impl_item, self_ty, implements_trait, first_arg_ty_opt, sig);
+            should_implement_trait::check_impl_item(
+                cx,
+                impl_item,
+                self_ty,
+                implements_trait,
+                first_arg_ty_opt,
+                method_sig.output(),
+                sig,
+            );
 
             if sig.decl.implicit_self().has_implicit_self()
                 && !(self.avoid_breaking_exported_api

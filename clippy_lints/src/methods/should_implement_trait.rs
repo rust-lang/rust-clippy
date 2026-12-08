@@ -1,4 +1,5 @@
 use clippy_utils::diagnostics::span_lint_and_help;
+use clippy_utils::ty::implements_trait;
 use clippy_utils::{is_bool, sym};
 use rustc_abi::ExternAbi;
 use rustc_hir::{self as hir, FnRetTy, FnSig, GenericParamKind, ImplItem, LifetimeParamKind};
@@ -16,6 +17,7 @@ pub(super) fn check_impl_item<'tcx>(
     self_ty: Ty<'tcx>,
     impl_implements_trait: bool,
     first_arg_ty_opt: Option<Ty<'tcx>>,
+    ret_ty: Ty<'tcx>,
     sig: &FnSig<'_>,
 ) {
     // if this impl block implements a trait, lint in trait definition instead
@@ -23,7 +25,7 @@ pub(super) fn check_impl_item<'tcx>(
         // check missing trait implementations
         && let Some(method_config) = TRAIT_METHODS.iter().find(|case| case.method_name == impl_item.ident.name)
         && sig.decl.inputs.len() == method_config.param_count
-        && method_config.output_type.matches(&sig.decl.output)
+        && method_config.output_type.matches(cx, self_ty, ret_ty, &sig.decl.output)
         // in case there is no first arg, since we already have checked the number of arguments
         // it's should be always true
         && first_arg_ty_opt
@@ -100,7 +102,7 @@ impl ShouldImplTraitCase {
 }
 
 #[rustfmt::skip]
-const TRAIT_METHODS: [ShouldImplTraitCase; 30] = [
+const TRAIT_METHODS: [ShouldImplTraitCase; 31] = [
     ShouldImplTraitCase::new("std::ops::Add",           sym::add,        2,  SelfKind::Value,  OutType::Any,  true,  Edition2015),
     ShouldImplTraitCase::new("std::convert::AsMut",     sym::as_mut,     1,  SelfKind::RefMut, OutType::Ref,  true,  Edition2015),
     ShouldImplTraitCase::new("std::convert::AsRef",     sym::as_ref,     1,  SelfKind::Ref,    OutType::Ref,  true,  Edition2015),
@@ -131,6 +133,7 @@ const TRAIT_METHODS: [ShouldImplTraitCase; 30] = [
     ShouldImplTraitCase::new("std::ops::Shl",           sym::shl,        2,  SelfKind::Value,  OutType::Any,  true,  Edition2015),
     ShouldImplTraitCase::new("std::ops::Shr",           sym::shr,        2,  SelfKind::Value,  OutType::Any,  true,  Edition2015),
     ShouldImplTraitCase::new("std::ops::Sub",           sym::sub,        2,  SelfKind::Value,  OutType::Any,  true,  Edition2015),
+    ShouldImplTraitCase::new("std::borrow::ToOwned",    sym::to_owned,   1,  SelfKind::Ref,    OutType::BorrowSelf, true, Edition2015),
 ];
 
 #[derive(Clone, Copy)]
@@ -139,10 +142,11 @@ enum OutType {
     Bool,
     Any,
     Ref,
+    BorrowSelf,
 }
 
 impl OutType {
-    fn matches(self, ty: &FnRetTy<'_>) -> bool {
+    fn matches<'tcx>(self, cx: &LateContext<'tcx>, self_ty: Ty<'tcx>, ret_ty: Ty<'tcx>, ty: &FnRetTy<'_>) -> bool {
         let is_unit = |ty: &hir::Ty<'_>| matches!(ty.kind, hir::TyKind::Tup(&[]));
         match (self, ty) {
             (Self::Unit, &FnRetTy::DefaultReturn(_)) => true,
@@ -150,6 +154,10 @@ impl OutType {
             (Self::Bool, &FnRetTy::Return(ty)) if is_bool(ty) => true,
             (Self::Any, &FnRetTy::Return(ty)) if !is_unit(ty) => true,
             (Self::Ref, &FnRetTy::Return(ty)) => matches!(ty.kind, hir::TyKind::Ref(..)),
+            (Self::BorrowSelf, &FnRetTy::Return(ty)) if !is_unit(ty) => cx
+                .tcx
+                .get_diagnostic_item(sym::Borrow)
+                .is_some_and(|borrow_id| implements_trait(cx, ret_ty, borrow_id, &[self_ty.into()])),
             _ => false,
         }
     }
