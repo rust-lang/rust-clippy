@@ -1,6 +1,6 @@
 #![warn(clippy::redundant_closure_call)]
 #![expect(incomplete_features)]
-#![feature(ergonomic_clones)]
+#![feature(ergonomic_clones, iter_macro, yield_expr)]
 
 async fn something() -> u32 {
     21
@@ -187,4 +187,12 @@ fn issue_9583() {
     //~^ redundant_closure_call
     Some( 1 > 2 ) == Some(true);
     //~^ redundant_closure_call
+}
+
+fn issue18068() -> impl Iterator<Item = u32> {
+    // Calling a gen closure creates an iterator, and its body cannot be inlined since it `yield`s
+    std::iter::iter!(|| {
+        yield 1;
+        yield 2;
+    })()
 }

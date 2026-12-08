@@ -93,6 +93,12 @@ fn find_innermost_closure<'tcx>(
     let mut data = None;
 
     while let ExprKind::Closure(closure) = expr.kind
+        // Calling a gen closure (e.g. from `iter!(|| ..)`) makes an iterator, and its body may
+        // `yield`, so it cannot be replaced by the body.
+        && !matches!(
+            closure.kind,
+            ClosureKind::CoroutineClosure(CoroutineDesugaring::Gen | CoroutineDesugaring::AsyncGen)
+        )
         && let body = cx.tcx.hir_body(closure.body)
         && !contains_early_return(body.value)
         && steps > 0
