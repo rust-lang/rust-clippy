@@ -56,3 +56,8 @@ fn issue17900(left: f32, right: f32) -> bool {
     !(left <= right)
     //~^ double_comparisons
 }
+
+fn floats(left: f32, right: f32) {
+    let _ = left < right || left > right;
+    let _ = left > right || left < right;
+}
