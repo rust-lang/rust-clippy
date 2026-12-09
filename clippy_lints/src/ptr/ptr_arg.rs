@@ -15,7 +15,9 @@ use rustc_infer::infer::TyCtxtInferExt as _;
 use rustc_infer::traits::{Obligation, ObligationCause};
 use rustc_lint::LateContext;
 use rustc_middle::hir::nested_filter;
-use rustc_middle::ty::{self, Binder, ClauseKind, ExistentialPredicate, GenericArgs, PredicateKind, Ty};
+use rustc_middle::ty::{
+    self, Binder, ClauseKind, ExistentialPredicate, GenericArgs, PredicateKind, Ty, TypeVisitableExt as _,
+};
 use rustc_span::Span;
 use rustc_span::symbol::Symbol;
 use rustc_trait_selection::infer::InferCtxtExt as _;
@@ -459,23 +461,47 @@ fn matches_preds<'tcx>(
     preds: &'tcx [ty::PolyExistentialPredicate<'tcx>],
 ) -> bool {
     let infcx = cx.tcx.infer_ctxt().build(cx.typing_mode());
-    preds
-        .iter()
-        .all(|&p| match cx.tcx.instantiate_bound_regions_with_erased(p) {
-            ExistentialPredicate::Trait(p) => infcx
-                .type_implements_trait(p.def_id, [ty.into()].into_iter().chain(p.args.iter()), cx.param_env)
-                .must_apply_modulo_regions(),
-            ExistentialPredicate::Projection(p) => infcx.predicate_must_hold_modulo_regions(&Obligation::new(
-                cx.tcx,
-                ObligationCause::dummy(),
-                cx.param_env,
-                cx.tcx
-                    .mk_predicate(Binder::dummy(PredicateKind::Clause(ClauseKind::Projection(
-                        p.with_self_ty(cx.tcx, ty),
-                    )))),
-            )),
-            ExistentialPredicate::AutoTrait(p) => infcx
-                .type_implements_trait(p, [ty], cx.param_env)
-                .must_apply_modulo_regions(),
-        })
+    preds.iter().all(|&p| {
+        match cx.tcx.instantiate_bound_regions_with_erased(p) {
+            ExistentialPredicate::Trait(p) => {
+                // `ty` can still carry late-bound regions from a function signature whose binder
+                // was skipped. Upcasting that trait ref into a predicate panics in `Binder::dummy`
+                // (issue #18228), so this candidate does not match.
+                let trait_ref = p.with_self_ty(cx.tcx, ty);
+                if trait_ref.has_escaping_bound_vars() {
+                    false
+                } else {
+                    infcx
+                        .type_implements_trait(p.def_id, trait_ref.args.iter(), cx.param_env)
+                        .must_apply_modulo_regions()
+                }
+            },
+            ExistentialPredicate::Projection(p) => {
+                // Same escaping-binder panic, via `Binder::dummy` on the projection predicate.
+                if ty.has_escaping_bound_vars() || p.has_escaping_bound_vars() {
+                    false
+                } else {
+                    infcx.predicate_must_hold_modulo_regions(&Obligation::new(
+                        cx.tcx,
+                        ObligationCause::dummy(),
+                        cx.param_env,
+                        cx.tcx
+                            .mk_predicate(Binder::dummy(PredicateKind::Clause(ClauseKind::Projection(
+                                p.with_self_ty(cx.tcx, ty),
+                            )))),
+                    ))
+                }
+            },
+            ExistentialPredicate::AutoTrait(p) => {
+                let trait_ref = ty::TraitRef::new(cx.tcx, p, [ty]);
+                if trait_ref.has_escaping_bound_vars() {
+                    false
+                } else {
+                    infcx
+                        .type_implements_trait(p, trait_ref.args.iter(), cx.param_env)
+                        .must_apply_modulo_regions()
+                }
+            },
+        }
+    })
 }
