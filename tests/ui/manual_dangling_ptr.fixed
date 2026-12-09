@@ -7,7 +7,7 @@ pub fn foo(_const: *const f32, _mut: *mut i32) {}
 fn main() {
     let _: *const u8 = std::ptr::dangling();
     //~^ manual_dangling_ptr
-    let _ = std::ptr::dangling::<u32>();
+    let _ = std::ptr::dangling::<u16>();
     //~^ manual_dangling_ptr
     let _ = std::ptr::dangling_mut::<f32>();
     //~^ manual_dangling_ptr
@@ -24,11 +24,17 @@ fn main() {
     //~| manual_dangling_ptr
 }
 
-fn should_not_lint() {
+fn should_not_lint(p: *const u16) {
     let _ = 0x10 as *mut i32;
     let _ = mem::align_of::<u32>() as *const u8;
 
     foo(0 as _, 0 as _);
+
+    // Issue #18215: literals smaller than the pointee's alignment must not be rewritten to `ptr::dangling`.
+    let _ = 1 as *const u16;
+    let _ = 2 as *const u32;
+    let _ = p == 1 as *const u16;
+    const _: *const u16 = 1 as *const u16;
 }
 
 #[clippy::msrv = "1.83"]

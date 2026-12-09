@@ -1,5 +1,5 @@
 #![warn(clippy::transmuting_null)]
-#![expect(clippy::manual_dangling_ptr, clippy::zero_ptr)]
+#![expect(clippy::zero_ptr)]
 #![allow(clippy::transmute_ptr_to_ref)]
 
 // Easy to lint because these only span one line.

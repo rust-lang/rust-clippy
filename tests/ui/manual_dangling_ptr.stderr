@@ -10,8 +10,8 @@ LL |     let _: *const u8 = 1 as *const _;
 error: manual creation of a dangling pointer
   --> tests/ui/manual_dangling_ptr.rs:10:13
    |
-LL |     let _ = 2 as *const u32;
-   |             ^^^^^^^^^^^^^^^ help: use: `std::ptr::dangling::<u32>()`
+LL |     let _ = 2 as *const u16;
+   |             ^^^^^^^^^^^^^^^ help: use: `std::ptr::dangling::<u16>()`
 
 error: manual creation of a dangling pointer
   --> tests/ui/manual_dangling_ptr.rs:12:13
@@ -50,19 +50,19 @@ LL |     foo(4 as *const _, 4 as *mut _);
    |                        ^^^^^^^^^^^ help: use: `std::ptr::dangling_mut()`
 
 error: manual creation of a dangling pointer
-  --> tests/ui/manual_dangling_ptr.rs:42:9
+  --> tests/ui/manual_dangling_ptr.rs:48:9
    |
 LL |     foo(4 as *const _, 4 as *mut _);
    |         ^^^^^^^^^^^^^ help: use: `std::ptr::dangling()`
 
 error: manual creation of a dangling pointer
-  --> tests/ui/manual_dangling_ptr.rs:42:24
+  --> tests/ui/manual_dangling_ptr.rs:48:24
    |
 LL |     foo(4 as *const _, 4 as *mut _);
    |                        ^^^^^^^^^^^ help: use: `std::ptr::dangling_mut()`
 
 error: manual creation of a dangling pointer
-  --> tests/ui/manual_dangling_ptr.rs:54:28
+  --> tests/ui/manual_dangling_ptr.rs:60:28
    |
 LL |     let _ = unsafe { &mut *(1 as *mut Empty) };
    |                            ^^^^^^^^^^^^^^^^^ help: use: `std::ptr::dangling_mut::<Empty>()`

@@ -1,5 +1,5 @@
 #![warn(clippy::transmute_null_to_fn)]
-#![expect(clippy::manual_dangling_ptr, clippy::zero_ptr)]
+#![expect(clippy::zero_ptr)]
 
 // Easy to lint because these only span one line.
 fn one_liners() {

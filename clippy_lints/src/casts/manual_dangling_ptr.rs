@@ -76,6 +76,6 @@ fn is_literal_aligned(cx: &LateContext<'_>, lit: &Spanned<LitKind>, to: &Ty<'_>)
         .layout_of(cx.typing_env().as_query_input(to_mid_ty))
         .is_ok_and(|layout| {
             let align = u128::from(layout.align.bytes());
-            u128::from(val) <= align
+            u128::from(val) == align
         })
 }
