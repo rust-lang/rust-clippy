@@ -93,7 +93,7 @@ fn check_mir<'tcx>(cx: &LateContext<'tcx>, mir: &mir::Body<'tcx>) {
     }
 }
 
-/// Checks whether the copy of `call` in `bb` is redundant.
+/// Checks whether the `clone` call in `bb` is redundant.
 fn check_clone_call<'tcx>(
     cx: &LateContext<'tcx>,
     mir: &mir::Body<'tcx>,
