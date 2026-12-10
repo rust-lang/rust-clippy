@@ -56,3 +56,12 @@ fn issue17900(left: f32, right: f32) -> bool {
     !(left < right || left == right)
     //~^ double_comparisons
 }
+
+fn issue18214() {
+    let (left, right) = (f32::NAN, 1.0);
+    let lg = left < right || left > right;
+    let gl = left > right || left < right;
+    let (left, right) = (f64::NAN, 1.0);
+    let lg = left < right || left > right;
+    let gl = left > right || left < right;
+}

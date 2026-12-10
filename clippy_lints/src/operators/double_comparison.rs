@@ -2,14 +2,16 @@ use clippy_utils::diagnostics::span_lint_and_sugg;
 use clippy_utils::eq_expr_value;
 use clippy_utils::source::snippet_with_applicability;
 use clippy_utils::sugg::has_enclosing_paren;
+use clippy_utils::ty::implements_trait;
 use rustc_errors::Applicability;
 use rustc_hir::{BinOpKind, Expr, ExprKind};
 use rustc_lint::LateContext;
-use rustc_span::Span;
+use rustc_span::{Span, sym};
 
 use super::DOUBLE_COMPARISONS;
 
 pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &Expr<'_>, span: Span) {
+    let ord_trait = cx.tcx.get_diagnostic_item(sym::Ord);
     if let ExprKind::Binary(lop, llhs, lrhs) = lhs.kind
         && let ExprKind::Binary(rop, rlhs, rrhs) = rhs.kind
         && let ctxt = span.ctxt()
@@ -32,7 +34,8 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
             // x < y || x > y => x != y
             (BinOpKind::Or, BinOpKind::Lt, BinOpKind::Gt)
             // x > y || x < y => x != y
-            | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Lt) => {
+            | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Lt)
+            if ord_trait.is_some_and(|id| implements_trait(cx, cx.typeck_results().expr_ty(llhs), id, &[])) => {
                 "!="
             },
             // x <= y && x >= y => x == y
