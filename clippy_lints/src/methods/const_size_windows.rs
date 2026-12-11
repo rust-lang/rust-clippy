@@ -5,7 +5,7 @@ use clippy_utils::msrvs::Msrv;
 use clippy_utils::res::{MaybeDef as _, MaybeTypeckRes as _};
 use clippy_utils::source::snippet_opt;
 use clippy_utils::sugg::Sugg;
-use clippy_utils::ty::{deref_chain, implements_trait_with_env_from_iter};
+use clippy_utils::ty::{deref_chain, get_adt_inherent_method, implements_trait_with_env_from_iter};
 use clippy_utils::visitors::is_const_param_evaluatable;
 use clippy_utils::{contains_name, msrvs, sym};
 use itertools::Itertools as _;
@@ -231,13 +231,23 @@ fn is_array_windows_method_call_ambiguous(cx: &LateContext<'_>, recv: &Expr<'_>)
         .flat_map(|ty| deref_chain(cx, ty))
         .collect();
 
-    cx.tcx
+    let conflicting_traits = cx
+        .tcx
         .visible_traits()
-        .filter(|&trait_def_id| trait_declares_array_windows(cx, trait_def_id))
-        .cartesian_product(candidate_recv_types)
-        .any(|(conflicting_trait, candidate_recv_type)| {
-            is_trait_potentially_implemented_by_type(cx, conflicting_trait, candidate_recv_type)
-        })
+        .filter(|&trait_def_id| trait_declares_array_windows(cx, trait_def_id));
+
+    let has_inherent_clash = candidate_recv_types
+        .iter()
+        .any(|&ty| get_adt_inherent_method(cx, ty, ARRAY_WINDOWS).is_some());
+
+    let has_trait_clash =
+        conflicting_traits
+            .cartesian_product(candidate_recv_types)
+            .any(|(conflicting_trait, candidate_recv_type)| {
+                is_trait_potentially_implemented_by_type(cx, conflicting_trait, candidate_recv_type)
+            });
+
+    has_inherent_clash || has_trait_clash
 }
 
 /// Returns true for "maybe", biased towards FP

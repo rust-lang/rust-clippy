@@ -140,5 +140,15 @@ LL |     for pair in double_borrowed_vec![Stub, Stub, Stub].windows(2) {
    |
    = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(double_borrowed_vec![Stub, Stub, Stub])`
 
-error: aborting due to 14 previous errors
+error: using `slice::windows` with a constant size instead of `slice::array_windows`
+  --> tests/ui/const_size_windows/with_array_windows_impl.rs:209:25
+   |
+LL |     for pair in wrapper.windows(2) {
+   |                 --------^^^^^^^^^^
+   |                 |
+   |                 help: try: `<[_]>::array_windows::<2>(&wrapper)`
+   |
+   = note: this allows array destructuring: `for [left, right] in <[_]>::array_windows(&wrapper)`
+
+error: aborting due to 15 previous errors
 

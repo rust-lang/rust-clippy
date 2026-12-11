@@ -189,3 +189,25 @@ fn array_windows_implemented_with_double_borrowed_vec_macro() {
         println!("{:#?} {:#?}", pair[0], pair[1]);
     }
 }
+
+fn array_windows_implemented_by_inherent_method_on_deref_struct(vec: Vec<u8>) {
+    #[derive(Debug)]
+    struct Wrapper(Vec<u8>);
+    impl Wrapper {
+        fn array_windows<const N: usize>(&self) -> usize {
+            N
+        }
+    }
+    impl std::ops::Deref for Wrapper {
+        type Target = [u8];
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    let wrapper = Wrapper(vec);
+    for pair in <[_]>::array_windows::<2>(&wrapper) {
+        //~^ const_size_windows
+        println!("{:#?} {:#?}", pair[0], pair[1]);
+    }
+}
