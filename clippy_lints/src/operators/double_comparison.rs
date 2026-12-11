@@ -22,13 +22,13 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
             (BinOpKind::Or, BinOpKind::Eq, BinOpKind::Lt)
             // x < y || x == y => x <= y
             | (BinOpKind::Or, BinOpKind::Lt, BinOpKind::Eq) => {
-                "<="
+                BinOpKind::Le
             },
             // x == y || x > y => x >= y
             (BinOpKind::Or, BinOpKind::Eq, BinOpKind::Gt)
             // x > y || x == y => x >= y
             | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Eq) => {
-                ">="
+                BinOpKind::Ge
             },
             // x < y || x > y => x != y
             (BinOpKind::Or, BinOpKind::Lt, BinOpKind::Gt)
@@ -38,25 +38,25 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
                 && let llhs_ty = cx.typeck_results().expr_ty(llhs)
                 && llhs_ty == cx.typeck_results().expr_ty(lrhs)
                 && implements_trait(cx, llhs_ty, ord_trait, &[]) => {
-                "!="
+                BinOpKind::Ne
             },
             // x <= y && x >= y => x == y
             (BinOpKind::And, BinOpKind::Le, BinOpKind::Ge)
             // x >= y && x <= y => x == y
             | (BinOpKind::And, BinOpKind::Ge, BinOpKind::Le) => {
-                "=="
+                BinOpKind::Eq
             },
             // x != y && x >= y => x > y
             (BinOpKind::And, BinOpKind::Ne, BinOpKind::Ge)
             // x >= y && x != y => x > y
             | (BinOpKind::And, BinOpKind::Ge, BinOpKind::Ne) => {
-                ">"
+                BinOpKind::Gt
             },
             // x != y && x <= y => x < y
             (BinOpKind::And, BinOpKind::Ne, BinOpKind::Le)
             // x <= y && x != y => x < y
             | (BinOpKind::And, BinOpKind::Le, BinOpKind::Ne) => {
-                "<"
+                BinOpKind::Lt
             },
             _ => return,
         };
@@ -64,7 +64,7 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
         let mut applicability = Applicability::MachineApplicable;
         let lhs_str = snippet_with_applicability(cx, llhs.span, "", &mut applicability);
         let rhs_str = snippet_with_applicability(cx, lrhs.span, "", &mut applicability);
-        let sugg = format!("{lhs_str} {op} {rhs_str}");
+        let sugg = format!("{lhs_str} {} {rhs_str}", op.as_str());
         let span_snippet = snippet_with_applicability(cx, span, "", &mut applicability);
         let sugg = if has_enclosing_paren(&span_snippet) {
             format!("({sugg})")
