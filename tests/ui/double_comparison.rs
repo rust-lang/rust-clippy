@@ -57,41 +57,44 @@ fn issue17900(left: f32, right: f32) -> bool {
     //~^ double_comparisons
 }
 
-mod issue18214 {
+fn issue18214() {
+    let (x, y) = (f32::NAN, 1.0);
+    let _ = x < y || x > y;
+    let _ = x > y || x < y;
+
+    let (x, y) = (f64::NAN, 1.0);
+    let _ = x < y || x > y;
+    let _ = x > y || x < y;
+}
+
+fn cross_type_partial_order() {
     use std::cmp::Ordering;
 
     #[derive(PartialEq, Eq, PartialOrd, Ord)]
-    struct Left;
+    struct X;
 
     #[derive(PartialEq, Eq, PartialOrd, Ord)]
-    struct Right;
+    struct Y;
 
-    impl PartialEq<Right> for Left {
-        fn eq(&self, _: &Right) -> bool {
+    impl PartialEq<Y> for X {
+        fn eq(&self, _: &Y) -> bool {
             false
         }
     }
 
-    impl PartialOrd<Right> for Left {
-        fn partial_cmp(&self, _: &Right) -> Option<Ordering> {
+    impl PartialOrd<Y> for X {
+        fn partial_cmp(&self, _: &Y) -> Option<Ordering> {
             None
         }
     }
 
-    fn nan_floats() {
-        let (left, right) = (f32::NAN, 1.0);
-        let lg = left < right || left > right;
-        let gl = left > right || left < right;
-        let (left, right) = (f64::NAN, 1.0);
-        let lg = left < right || left > right;
-        let gl = left > right || left < right;
-    }
+    let x = X;
+    let y = Y;
 
-    fn different_ord_types() {
-        let left = Left;
-        let right = Right;
-        let lg = left < right || left > right; // false || false = false
-        let gl = left > right || left < right; // false || false = false
-        let ne = left != right; // !eq(left, right) = true
-    }
+    // Cannot rewrite to != for different types because Ord requires same type.
+    let _ = x < y || x > y;
+    let _ = x > y || x < y;
+
+    let _ = x <= y && x >= y;
+    //~^ double_comparisons
 }

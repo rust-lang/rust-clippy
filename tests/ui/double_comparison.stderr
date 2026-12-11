@@ -79,5 +79,11 @@ error: this binary expression can be simplified
 LL |     !(left < right || left == right)
    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `(left <= right)`
 
-error: aborting due to 13 previous errors
+error: this binary expression can be simplified
+  --> tests/ui/double_comparison.rs:98:13
+   |
+LL |     let _ = x <= y && x >= y;
+   |             ^^^^^^^^^^^^^^^^ help: try: `x == y`
+
+error: aborting due to 14 previous errors
 
