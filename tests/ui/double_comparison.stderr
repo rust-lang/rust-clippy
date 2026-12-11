@@ -85,5 +85,11 @@ error: this binary expression can be simplified
 LL |     let _ = x <= y && x >= y;
    |             ^^^^^^^^^^^^^^^^ help: try: `x == y`
 
-error: aborting due to 14 previous errors
+error: this binary expression can be simplified
+  --> tests/ui/double_comparison.rs:117:17
+   |
+LL |         let _ = x < 2 || x > 1 + 1;
+   |                 ^^^^^^^^^^^^^^^^^^ help: try: `x != 2`
+
+error: aborting due to 15 previous errors
 

@@ -98,3 +98,23 @@ fn cross_type_partial_order() {
     let _ = x <= y && x >= y;
     //~^ double_comparisons
 }
+
+mod eq_expr_value {
+    fn different_operands(x: u8, y: u8, z: u8) {
+        let _ = x < y || x > z; // no lint: different RHS
+        let _ = x > y || z < y; // no lint: different LHS
+    }
+
+    fn side_effects(y: u8) {
+        fn f() -> u8 {
+            0
+        }
+
+        let _ = f() < y || f() > y; // no lint: calls are side-effecting
+    }
+
+    fn const_folding(x: u8) {
+        let _ = x < 2 || x > 1 + 1;
+        //~^ double_comparisons
+    }
+}
