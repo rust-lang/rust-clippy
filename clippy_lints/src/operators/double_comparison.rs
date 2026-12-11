@@ -14,8 +14,6 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
     if let ExprKind::Binary(lop, llhs, lrhs) = lhs.kind
         && let ExprKind::Binary(rop, rlhs, rrhs) = rhs.kind
         && let ctxt = span.ctxt()
-        && eq_expr_value(cx, ctxt, llhs, rlhs)
-        && eq_expr_value(cx, ctxt, lrhs, rrhs)
     {
         let op = match (op, lop.node, rop.node) {
             // x == y || x < y => x <= y
@@ -60,6 +58,10 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
             },
             _ => return,
         };
+
+        if !eq_expr_value(cx, ctxt, llhs, rlhs) || !eq_expr_value(cx, ctxt, lrhs, rrhs) {
+            return;
+        }
 
         let mut applicability = Applicability::MachineApplicable;
         let lhs_str = snippet_with_applicability(cx, llhs.span, "", &mut applicability);
