@@ -225,10 +225,16 @@ fn is_non_macro_literal(expr: &Expr<'_>) -> bool {
 /// The worst-case scenario of being overly careful is that UFCS is suggested when it isn't strictly
 /// necessary.
 fn is_array_windows_method_call_ambiguous(cx: &LateContext<'_>, recv: &Expr<'_>) -> bool {
-    let typeck_results = cx.typeck_results();
-    let candidate_recv_types: Vec<_> = [typeck_results.expr_ty(recv), typeck_results.expr_ty_adjusted(recv)]
-        .into_iter()
-        .flat_map(|ty| deref_chain(cx, ty))
+    let recv_type = cx.typeck_results().expr_ty(recv);
+    let recv_adjustments: Vec<_> = deref_chain(cx, recv_type)
+        .flat_map(|ty| {
+            [
+                ty,
+                Ty::new_imm_ref(cx.tcx, cx.tcx.lifetimes.re_erased, ty),
+                Ty::new_mut_ref(cx.tcx, cx.tcx.lifetimes.re_erased, ty),
+            ]
+        })
+        .chain([cx.typeck_results().expr_ty_adjusted(recv)])
         .collect();
 
     let conflicting_traits = cx
@@ -236,13 +242,13 @@ fn is_array_windows_method_call_ambiguous(cx: &LateContext<'_>, recv: &Expr<'_>)
         .visible_traits()
         .filter(|&trait_def_id| trait_declares_array_windows(cx, trait_def_id));
 
-    let has_inherent_clash = candidate_recv_types
+    let has_inherent_clash = recv_adjustments
         .iter()
         .any(|&ty| get_adt_inherent_method(cx, ty, ARRAY_WINDOWS).is_some());
 
     let has_trait_clash =
         conflicting_traits
-            .cartesian_product(candidate_recv_types)
+            .cartesian_product(recv_adjustments)
             .any(|(conflicting_trait, candidate_recv_type)| {
                 is_trait_potentially_implemented_by_type(cx, conflicting_trait, candidate_recv_type)
             });
