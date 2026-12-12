@@ -88,7 +88,26 @@ impl LateLintPass<'_> for ManualIgnoreCaseCmp {
             && let Some((right_span, right_val)) = get_ascii_type(cx, right.kind)
             && match (&left_val, &right_val) {
                 (ToAscii(l_lower, ..), ToAscii(r_lower, ..)) if l_lower == r_lower => true,
-                (ToAscii(..), Literal(..)) | (Literal(..), ToAscii(..)) => true,
+                (ToAscii(should_be_lower, ..), Literal(ty)) | (Literal(ty), ToAscii(should_be_lower, ..)) => {
+                    match (ty, should_be_lower) {
+                        (LitKind::Char(c), true) => !c.is_ascii_uppercase(),
+                        (LitKind::Char(c), false) => !c.is_ascii_lowercase(),
+                        (LitKind::Byte(b), true) => !b.is_ascii_uppercase(),
+                        (LitKind::Byte(b), false) => !b.is_ascii_lowercase(),
+                        (LitKind::Str(s, _), true) => !s.as_str().chars().any(|c| c.is_ascii_uppercase()),
+                        (LitKind::Str(s, _), false) => !s.as_str().chars().any(|c| c.is_ascii_lowercase()),
+                        (LitKind::ByteStr(s, _), true) => !s.as_byte_str().iter().any(u8::is_ascii_uppercase),
+                        (LitKind::ByteStr(s, _), false) => !s.as_byte_str().iter().any(u8::is_ascii_lowercase),
+                        (
+                            LitKind::CStr(_, _)
+                            | LitKind::Bool(_)
+                            | LitKind::Int(_, _)
+                            | LitKind::Float(_, _)
+                            | LitKind::Err(_),
+                            _,
+                        ) => false,
+                    }
+                },
                 _ => false,
             }
         {
