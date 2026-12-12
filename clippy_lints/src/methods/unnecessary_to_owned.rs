@@ -57,20 +57,18 @@ pub fn check<'tcx>(
         };
 
         if recv && res.expr_ty(str_receiver).is_imm_ref_str() {
-            let receiver_snippet = if let Some(i) = rustc_span::sym::ascii_letter_digit('i') {
+            let receiver_snippet = rustc_span::sym::ascii_letter_digit('i').map(|i| {
                 let name = if clippy_utils::contains_name(i, str_receiver, cx) {
                     "j"
                 } else {
                     "i"
                 };
-                Some(if expr_type_is_certain(cx, receiver) {
+                if expr_type_is_certain(cx, receiver) {
                     format!("iter().any(|{name}| {name} == ")
                 } else {
                     format!("iter().any(|{name}: &String| {name} == ")
-                })
-            } else {
-                None
-            };
+                }
+            });
             span_lint_hir_and_then(
                 cx,
                 UNNECESSARY_TO_OWNED,
