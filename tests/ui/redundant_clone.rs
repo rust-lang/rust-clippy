@@ -388,3 +388,26 @@ mod issue16096 {
         Some(t)
     }
 }
+
+mod issue18169 {
+    use std::ffi::OsString;
+    use std::path::PathBuf;
+
+    fn take_path(_: PathBuf) {}
+    fn take_os(_: OsString) {}
+
+    fn path_moved(p: PathBuf) {
+        take_path(p.to_path_buf());
+        println!("{}", p.display());
+    }
+
+    fn path_mutated(p: PathBuf) {
+        p.to_path_buf().push("x");
+        println!("{}", p.display());
+    }
+
+    fn os_moved(s: OsString) {
+        take_os(s.to_os_string());
+        println!("{s:?}");
+    }
+}
