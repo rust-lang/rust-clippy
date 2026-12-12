@@ -81,3 +81,30 @@ fn ignore_todo() {
     let x: u32 = todo!();
     println!("{x}");
 }
+
+fn diverging_if_condition(cond: bool) {
+    if cond || diverge() {
+        //~^ diverging_sub_expression
+        println!("condition was true");
+    };
+}
+
+fn diverging_argument_in_if_body_tail(cond: bool) {
+    if cond {
+        std::hint::black_box::<()>(diverge())
+        //~^ diverging_sub_expression
+    };
+}
+
+fn diverging_argument_in_block_tail_used_as_argument() {
+    std::hint::black_box({ std::hint::black_box::<i32>(diverge()) });
+    //~^ diverging_sub_expression
+}
+
+fn macro_generated_block_tail_is_ignored() {
+    macro_rules! wrap_in_block {
+        ($expr:expr) => {{ $expr }};
+    }
+
+    wrap_in_block!(std::hint::black_box::<()>(diverge()));
+}
