@@ -2,10 +2,11 @@ use clippy_utils::diagnostics::span_lint_and_sugg;
 use clippy_utils::eq_expr_value;
 use clippy_utils::source::snippet_with_applicability;
 use clippy_utils::sugg::has_enclosing_paren;
+use clippy_utils::ty::implements_trait;
 use rustc_errors::Applicability;
 use rustc_hir::{BinOpKind, Expr, ExprKind};
 use rustc_lint::LateContext;
-use rustc_span::Span;
+use rustc_span::{Span, sym};
 
 use super::DOUBLE_COMPARISONS;
 
@@ -13,53 +14,59 @@ pub(super) fn check(cx: &LateContext<'_>, op: BinOpKind, lhs: &Expr<'_>, rhs: &E
     if let ExprKind::Binary(lop, llhs, lrhs) = lhs.kind
         && let ExprKind::Binary(rop, rlhs, rrhs) = rhs.kind
         && let ctxt = span.ctxt()
-        && eq_expr_value(cx, ctxt, llhs, rlhs)
-        && eq_expr_value(cx, ctxt, lrhs, rrhs)
     {
         let op = match (op, lop.node, rop.node) {
             // x == y || x < y => x <= y
             (BinOpKind::Or, BinOpKind::Eq, BinOpKind::Lt)
             // x < y || x == y => x <= y
             | (BinOpKind::Or, BinOpKind::Lt, BinOpKind::Eq) => {
-                "<="
+                BinOpKind::Le
             },
             // x == y || x > y => x >= y
             (BinOpKind::Or, BinOpKind::Eq, BinOpKind::Gt)
             // x > y || x == y => x >= y
             | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Eq) => {
-                ">="
+                BinOpKind::Ge
             },
             // x < y || x > y => x != y
             (BinOpKind::Or, BinOpKind::Lt, BinOpKind::Gt)
             // x > y || x < y => x != y
-            | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Lt) => {
-                "!="
+            | (BinOpKind::Or, BinOpKind::Gt, BinOpKind::Lt)
+            if let Some(ord_trait) = cx.tcx.get_diagnostic_item(sym::Ord)
+                && let llhs_ty = cx.typeck_results().expr_ty(llhs)
+                && llhs_ty == cx.typeck_results().expr_ty(lrhs)
+                && implements_trait(cx, llhs_ty, ord_trait, &[]) => {
+                BinOpKind::Ne
             },
             // x <= y && x >= y => x == y
             (BinOpKind::And, BinOpKind::Le, BinOpKind::Ge)
             // x >= y && x <= y => x == y
             | (BinOpKind::And, BinOpKind::Ge, BinOpKind::Le) => {
-                "=="
+                BinOpKind::Eq
             },
             // x != y && x >= y => x > y
             (BinOpKind::And, BinOpKind::Ne, BinOpKind::Ge)
             // x >= y && x != y => x > y
             | (BinOpKind::And, BinOpKind::Ge, BinOpKind::Ne) => {
-                ">"
+                BinOpKind::Gt
             },
             // x != y && x <= y => x < y
             (BinOpKind::And, BinOpKind::Ne, BinOpKind::Le)
             // x <= y && x != y => x < y
             | (BinOpKind::And, BinOpKind::Le, BinOpKind::Ne) => {
-                "<"
+                BinOpKind::Lt
             },
             _ => return,
         };
 
+        if !eq_expr_value(cx, ctxt, llhs, rlhs) || !eq_expr_value(cx, ctxt, lrhs, rrhs) {
+            return;
+        }
+
         let mut applicability = Applicability::MachineApplicable;
         let lhs_str = snippet_with_applicability(cx, llhs.span, "", &mut applicability);
         let rhs_str = snippet_with_applicability(cx, lrhs.span, "", &mut applicability);
-        let sugg = format!("{lhs_str} {op} {rhs_str}");
+        let sugg = format!("{lhs_str} {} {rhs_str}", op.as_str());
         let span_snippet = snippet_with_applicability(cx, span, "", &mut applicability);
         let sugg = if has_enclosing_paren(&span_snippet) {
             format!("({sugg})")
