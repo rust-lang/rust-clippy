@@ -6,6 +6,7 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{CtorKind, DefKind, Res};
 use rustc_hir::{Arm, Expr, PatExpr, PatExprKind, PatKind, PathSegment, QPath, Ty, TyKind};
 use rustc_lint::LateContext;
+use rustc_middle::ty::print::with_types_for_suggestion;
 use rustc_middle::ty::{self, VariantDef};
 use rustc_span::sym;
 
@@ -127,7 +128,7 @@ pub(crate) fn check(cx: &LateContext<'_>, ex: &Expr<'_>, arms: &[Arm<'_>]) {
                 }
                 s
             } else {
-                let mut s = cx.tcx.def_path_str(adt_def.did());
+                let mut s = with_types_for_suggestion!(cx.tcx.def_path_str(adt_def.did()));
                 s.push_str("::");
                 s
             },

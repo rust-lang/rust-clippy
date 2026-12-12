@@ -127,3 +127,33 @@ fn issue15091() {
         //~^ wildcard_enum_match_arm
     }
 }
+
+fn enum_declared_in_function() {
+    #[derive(PartialEq, Eq)]
+    enum C {
+        D = 3,
+        E = 4,
+    }
+    const F: C = C::D;
+    let _ = match C::D {
+        F => 1,
+        C::D | C::E => 2,
+        //~^ wildcard_enum_match_arm
+    };
+}
+
+fn enum_in_module_in_function() {
+    mod inner {
+        #[derive(PartialEq, Eq)]
+        pub enum C {
+            D,
+            E,
+        }
+        pub const F: C = C::D;
+    }
+    let _ = match inner::C::D {
+        inner::F => 1,
+        inner::C::D | inner::C::E => 2,
+        //~^ wildcard_enum_match_arm
+    };
+}
