@@ -22,60 +22,55 @@ pub(crate) fn check<'tcx>(
         return;
     }
 
-    // we need to know whether a ref is coerced to a value
-    // if a ref is coerced, then the suggested lint must deref it
-    // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
-    // we do this by checking the _kind_ of the type of the expression
-    // if it's a ref, we then check whether it is erased, and that's it.
-    let (peeled_left_span, left_is_coerced_to_value) = {
-        let expr = peel_hir_expr_refs(left).0;
-        let span = expr.span;
-        let is_coerced = expr_is_erased_ref(cx, expr);
-        (span, is_coerced)
-    };
-
-    let (peeled_right_span, right_is_coerced_to_value) = {
-        let expr = peel_hir_expr_refs(right).0;
-        let span = expr.span;
-        let is_coerced = expr_is_erased_ref(cx, expr);
-        (span, is_coerced)
-    };
-
     let ctxt = expr.span.ctxt();
+    let suggest_identity = |kept_operand: &Expr<'_>| {
+        // we need to know whether a ref is coerced to a value
+        // if a ref is coerced, then the suggested lint must deref it
+        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
+        // we do this by checking the _kind_ of the type of the expression
+        // if it's a ref, we then check whether it is erased, and that's it.
+        let peeled = peel_hir_expr_refs(kept_operand).0;
+        let is_coerced = expr_is_erased_ref(cx, peeled);
+        let paren = needs_parenthesis(cx, expr, kept_operand);
+        span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
+    };
+
+    if cx.typeck_results().expr_ty(left).peel_refs().is_bool()
+        && cx.typeck_results().expr_ty(right).peel_refs().is_bool()
+    {
+        if is_redundant_bool_op(cx, left, op, ctxt) {
+            suggest_identity(right);
+        } else if is_redundant_bool_op(cx, right, op, ctxt) {
+            suggest_identity(left);
+        }
+    }
+
     match op {
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => {
             if is_redundant_op(cx, left, 0, ctxt) {
-                let paren = needs_parenthesis(cx, expr, right);
-                span_ineffective_operation(cx, expr.span, peeled_right_span, paren, right_is_coerced_to_value);
+                suggest_identity(right);
             } else if is_redundant_op(cx, right, 0, ctxt) {
-                let paren = needs_parenthesis(cx, expr, left);
-                span_ineffective_operation(cx, expr.span, peeled_left_span, paren, left_is_coerced_to_value);
+                suggest_identity(left);
             }
         },
         BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub if is_redundant_op(cx, right, 0, ctxt) => {
-            let paren = needs_parenthesis(cx, expr, left);
-            span_ineffective_operation(cx, expr.span, peeled_left_span, paren, left_is_coerced_to_value);
+            suggest_identity(left);
         },
         BinOpKind::Mul => {
             if is_redundant_op(cx, left, 1, ctxt) {
-                let paren = needs_parenthesis(cx, expr, right);
-                span_ineffective_operation(cx, expr.span, peeled_right_span, paren, right_is_coerced_to_value);
+                suggest_identity(right);
             } else if is_redundant_op(cx, right, 1, ctxt) {
-                let paren = needs_parenthesis(cx, expr, left);
-                span_ineffective_operation(cx, expr.span, peeled_left_span, paren, left_is_coerced_to_value);
+                suggest_identity(left);
             }
         },
         BinOpKind::Div if is_redundant_op(cx, right, 1, ctxt) => {
-            let paren = needs_parenthesis(cx, expr, left);
-            span_ineffective_operation(cx, expr.span, peeled_left_span, paren, left_is_coerced_to_value);
+            suggest_identity(left);
         },
         BinOpKind::BitAnd => {
             if is_redundant_op(cx, left, -1, ctxt) {
-                let paren = needs_parenthesis(cx, expr, right);
-                span_ineffective_operation(cx, expr.span, peeled_right_span, paren, right_is_coerced_to_value);
+                suggest_identity(right);
             } else if is_redundant_op(cx, right, -1, ctxt) {
-                let paren = needs_parenthesis(cx, expr, left);
-                span_ineffective_operation(cx, expr.span, peeled_left_span, paren, left_is_coerced_to_value);
+                suggest_identity(left);
             }
         },
         BinOpKind::Rem => check_remainder(cx, left, right, expr.span, left.span),
@@ -179,13 +174,16 @@ fn is_allowed<'tcx>(
         return false;
     }
 
-    // This lint applies to integers and their references
-    cx.typeck_results().expr_ty(left).peel_refs().is_integral()
-    && cx.typeck_results().expr_ty(right).peel_refs().is_integral()
+    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
+    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
+    let is_allowed_bool_ops = left_ty.is_bool() && right_ty.is_bool() && matches!(cmp, BinOpKind::BitXor);
+    let is_allowed_int_ops = (left_ty.is_integral() && right_ty.is_integral())
         // `1 << 0` is a common pattern in bit manipulation code
         && !(cmp == BinOpKind::Shl
             && is_zero_integer_const(cx, right, expr.span.ctxt())
-            && integer_const(cx, left, expr.span.ctxt()) == Some(1))
+            && integer_const(cx, left, expr.span.ctxt()) == Some(1));
+
+    is_allowed_bool_ops || is_allowed_int_ops
 }
 
 fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span: Span, arg: Span) {
@@ -197,6 +195,13 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
         _ => return,
     } {
         span_ineffective_operation(cx, span, arg, Parens::Unneeded, false);
+    }
+}
+
+fn is_redundant_bool_op(cx: &LateContext<'_>, e: &Expr<'_>, op: BinOpKind, ctxt: SyntaxContext) -> bool {
+    match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
+        Some(Constant::Bool(false)) => matches!(op, BinOpKind::BitXor),
+        _ => false,
     }
 }
 
