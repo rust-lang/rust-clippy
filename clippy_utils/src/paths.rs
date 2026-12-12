@@ -137,6 +137,12 @@ path_macros! {
 }
 
 // Paths in the standard library missing a diagnostic item
+pub static FMT_BINARY: PathLookup = type_path!(core::fmt::Binary);
+pub static FMT_LOWER_EXP: PathLookup = type_path!(core::fmt::LowerExp);
+pub static FMT_LOWER_HEX: PathLookup = type_path!(core::fmt::LowerHex);
+pub static FMT_OCTAL: PathLookup = type_path!(core::fmt::Octal);
+pub static FMT_UPPER_EXP: PathLookup = type_path!(core::fmt::UpperExp);
+pub static FMT_UPPER_HEX: PathLookup = type_path!(core::fmt::UpperHex);
 
 // Paths in external crates
 pub static FUTURES_IO_ASYNCREADEXT: PathLookup = type_path!(futures_util::AsyncReadExt);

@@ -94,6 +94,104 @@ macro_rules! conf_enum {
         }
     };
 }
+
+/// An entry in the `disallowed-trait-usage` configuration.
+///
+/// Forbids using the trait named by `trait` on the types selected by `scope`.
+pub struct DisallowedTraitUsage {
+    /// The fully qualified path to the trait being disallowed (e.g. `"std::fmt::Debug"`).
+    pub trait_path: Spanned<String>,
+
+    /// The types the trait is disallowed for.
+    pub scope: DisallowedTraitScope,
+
+    /// Why this trait usage is disallowed.
+    ///
+    /// Applies to the whole entry; the entries of `types` and `implements` can give their own.
+    pub reason: Option<String>,
+
+    /// Whether to silently ignore this entry if `trait_path` doesn't refer to a trait.
+    pub allow_invalid: bool,
+}
+
+/// The types a trait is disallowed for, in a `disallowed-trait-usage` entry.
+pub enum DisallowedTraitScope {
+    /// Every type, for an entry with neither `types` nor `implements`.
+    AllTypes,
+
+    /// Only the selected types, for an entry with `types`, `implements`, or both.
+    ///
+    /// A type is selected if it is listed in `types`, or if it implements a trait listed in
+    /// `implements`. A missing list is the same as an empty one, so an entry with only
+    /// `types = []` selects no type at all.
+    Specific {
+        /// The concrete types the trait is disallowed for (e.g. `"i32"`, `"std::path::PathBuf"`).
+        types: Vec<DisallowedPathWithoutReplacement>,
+
+        /// Traits whose implementors the trait is disallowed for (e.g. `"std::error::Error"`).
+        implements: Vec<DisallowedPathWithoutReplacement>,
+    },
+}
+
+impl Deserialize for DisallowedTraitUsage {
+    fn deserialize(dcx: &DiagCtxt<'_>, value: &TomlValue<'_>) -> Option<Self> {
+        if let Some(s) = value.as_ref().as_str() {
+            Some(DisallowedTraitUsage {
+                trait_path: Spanned {
+                    node: s.into(),
+                    span: dcx.make_sp(value.span()),
+                },
+                scope: DisallowedTraitScope::AllTypes,
+                reason: None,
+                allow_invalid: false,
+            })
+        } else if let Some(table) = value.as_ref().as_table() {
+            deserialize_table!(dcx, table,
+                trait_path("trait"): Spanned<String>,
+                types("types"): Vec<DisallowedPathWithoutReplacement>,
+                implements("implements"): Vec<DisallowedPathWithoutReplacement>,
+                reason("reason"): String,
+                allow_invalid("allow-invalid"): bool,
+            );
+            let Some(trait_path) = trait_path else {
+                dcx.span_err(value.span(), "missing required field `trait`");
+                return None;
+            };
+            let scope = match (types, implements) {
+                (None, None) => DisallowedTraitScope::AllTypes,
+                (types, implements) => {
+                    let types = types.unwrap_or_default();
+                    let implements = implements.unwrap_or_default();
+                    // A list item that fails to parse is dropped, which can leave the list empty.
+                    // That already has its own error.
+                    let has_parse_error = dcx.inner.has_errors().is_some();
+                    if types.is_empty() && implements.is_empty() && !has_parse_error {
+                        dcx.inner
+                            .struct_span_warn(
+                                dcx.make_sp(value.span()),
+                                "this entry selects no type, so it disallows nothing",
+                            )
+                            .with_help(
+                                "an entry with neither `types` nor `implements` disallows the trait for every type",
+                            )
+                            .emit();
+                    }
+                    DisallowedTraitScope::Specific { types, implements }
+                },
+            };
+            Some(DisallowedTraitUsage {
+                trait_path,
+                scope,
+                reason,
+                allow_invalid: allow_invalid.unwrap_or(false),
+            })
+        } else {
+            dcx.span_err(value.span(), "expected either a string or an inline table");
+            None
+        }
+    }
+}
+
 pub struct Rename {
     pub path: String,
     pub rename: String,
