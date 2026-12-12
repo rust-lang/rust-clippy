@@ -62,6 +62,14 @@ impl<'tcx> LateLintPass<'tcx> for ByteCharSlice {
                     });
                     if !has_ref && !cx.typeck_results().expr_ty_adjusted(expr).is_array_slice() {
                         sugg = sugg.deref();
+
+                        if get_parent_expr(cx, expr).is_some_and(|parent| {
+                            matches!(parent.kind,
+                                    ExprKind::MethodCall(_, base, ..)
+                                    | ExprKind::Index(base, ..) if base.hir_id == expr.hir_id)
+                        }) {
+                            sugg = sugg.maybe_paren();
+                        }
                     }
 
                     diag.span_suggestion(expr.span, "try", sugg, app);
