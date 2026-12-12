@@ -83,4 +83,18 @@ mod custom_option {
     }
 }
 
+mod issue18083 {
+
+    fn test<T>() {
+        None::<T>.into_iter();
+        //~^ iter_on_empty_collections
+        None::<()>.into_iter();
+        //~^ iter_on_empty_collections
+        let v: Vec<&i32> = None::<i32>.iter().collect();
+        //~^ iter_on_empty_collections
+        let v: Vec<&mut i32> = None::<i32>.iter_mut().collect();
+        //~^ iter_on_empty_collections
+    }
+}
+
 fn main() {}
