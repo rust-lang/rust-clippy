@@ -3,8 +3,10 @@ use clippy_utils::ty::implements_trait;
 use clippy_utils::{return_ty, trait_ref_of_method};
 use rustc_abi::ExternAbi;
 use rustc_attr_ir::lang_items::LangItem;
-use rustc_hir::{GenericParamKind, ImplItem, ImplItemKind};
+use rustc_hir::{ExprKind, GenericParamKind, ImplItem, ImplItemKind};
 use rustc_lint::{LateContext, LateLintPass, declare_lint_pass};
+use rustc_middle::ty::Ty;
+use rustc_span::def_id::DefId;
 use rustc_span::sym;
 
 declare_clippy_lint! {
@@ -126,6 +128,10 @@ fn show_lint(cx: &LateContext<'_>, item: &ImplItem<'_>) {
     let self_type = cx.tcx.fn_sig(item.owner_id).skip_binder().input(0);
     let self_type = self_type.skip_binder().peel_refs();
 
+    if display_fmt_delegates_to_to_string(cx, self_type, item.owner_id.to_def_id()) {
+        return;
+    }
+
     // Emit either a warning or an error
     if implements_trait(cx, self_type, display_trait_id, &[]) {
         span_lint_and_help(
@@ -148,4 +154,58 @@ fn show_lint(cx: &LateContext<'_>, item: &ImplItem<'_>) {
             format!("implement trait `Display` for type `{self_type}` instead"),
         );
     }
+}
+
+/// Returns `true` when the type's `Display` implementation simply forwards to its inherent
+/// `to_string` method, in which case the shadowing is deliberate rather than accidental.
+fn display_fmt_delegates_to_to_string<'tcx>(
+    cx: &LateContext<'tcx>,
+    self_type: Ty<'tcx>,
+    to_string_def_id: DefId,
+) -> bool {
+    let Some(display_id) = cx.tcx.get_diagnostic_item(sym::Display) else {
+        return false;
+    };
+
+    cx.tcx.non_blanket_impls_for_ty(display_id, self_type).any(|impl_id| {
+        if !impl_id.is_local() {
+            return false;
+        }
+        let Some(fmt_item) = cx
+            .tcx
+            .associated_items(impl_id)
+            .filter_by_name_unhygienic(sym::fmt)
+            .next()
+        else {
+            return false;
+        };
+        let Some(body) = cx.tcx.hir_maybe_body_owned_by(fmt_item.def_id.expect_local()) else {
+            return false;
+        };
+        let ExprKind::Block(block, _) = body.value.kind else {
+            return false;
+        };
+        if !block.stmts.is_empty() {
+            return false;
+        }
+        let Some(expr) = block.expr else {
+            return false;
+        };
+        let ExprKind::MethodCall(write_path, _, args, _) = expr.kind else {
+            return false;
+        };
+        if write_path.ident.name.as_str() != "write_str" || args.len() != 1 {
+            return false;
+        }
+        let ExprKind::AddrOf(_, _, inner) = args[0].kind else {
+            return false;
+        };
+        let ExprKind::MethodCall(to_string_path, _, [], _) = inner.kind else {
+            return false;
+        };
+        if to_string_path.ident.name != sym::to_string {
+            return false;
+        }
+        cx.tcx.typeck_body(body.id()).type_dependent_def_id(inner.hir_id) == Some(to_string_def_id)
+    })
 }
