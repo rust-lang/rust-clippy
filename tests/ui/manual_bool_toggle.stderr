@@ -1,0 +1,23 @@
+error: assigning a boolean to its negation
+  --> tests/ui/manual_bool_toggle.rs:5:5
+   |
+LL |     some_bool = !some_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^ help: consider using bool::toggle instead: `some_bool.toggle()`
+   |
+   = note: `-D clippy::manual-bool-toggle` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_bool_toggle)]`
+
+error: assigning a boolean to its negation
+  --> tests/ui/manual_bool_toggle.rs:9:5
+   |
+LL |     *foofoo = !*foofoo;
+   |     ^^^^^^^^^^^^^^^^^^ help: consider using bool::toggle instead: `foofoo.toggle()`
+
+error: assigning a boolean to its negation
+  --> tests/ui/manual_bool_toggle.rs:25:5
+   |
+LL |     some_bool = !some_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^ help: consider using bool::toggle instead: `some_bool.toggle()`
+
+error: aborting due to 3 previous errors
+
