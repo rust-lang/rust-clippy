@@ -3495,7 +3495,14 @@ struct CannotExist2(pub !);
 <ul>
 <li>empty_enum</li>
 </ul>
-</div><div class="lint-additional-info"><div>Applicability: <span class="label applicability applicability-Unspecified">Unspecified</span><a href="https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lint_defs/enum.Applicability.html#variants">(?)</a></div><div>Added in: <span class="label label-version">pre 1.29.0</span></div><a href="https://github.com/rust-lang/rust-clippy/issues?q=is%3Aissue+empty_enums">Related Issues</a><a href="https://github.com/rust-lang/rust-clippy/blob/HEAD/clippy_lints/src/empty_enums.rs#L6">View Source</a></div></div></article><article id="empty_line_after_doc_comments"><input id="label-empty_line_after_doc_comments" type="checkbox"><label for="label-empty_line_after_doc_comments"><h2 class="lint-title"><div class="panel-title-name" id="lint-empty_line_after_doc_comments">empty_line_after_doc_comments
+<h3>Configuration</h3>
+<ul>
+<li>
+<p><code>msrv</code>:  The minimum rust version that the project supports. Defaults to the <code>rust-version</code> field in <code>Cargo.toml</code></p>
+<p>(default: <code>current version</code>)</p>
+</li>
+</ul>
+</div><div class="lint-additional-info"><div>Applicability: <span class="label applicability applicability-Unspecified">Unspecified</span><a href="https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lint_defs/enum.Applicability.html#variants">(?)</a></div><div>Added in: <span class="label label-version">pre 1.29.0</span></div><a href="https://github.com/rust-lang/rust-clippy/issues?q=is%3Aissue+empty_enums">Related Issues</a><a href="https://github.com/rust-lang/rust-clippy/blob/HEAD/clippy_lints/src/empty_enums.rs#L8">View Source</a></div></div></article><article id="empty_line_after_doc_comments"><input id="label-empty_line_after_doc_comments" type="checkbox"><label for="label-empty_line_after_doc_comments"><h2 class="lint-title"><div class="panel-title-name" id="lint-empty_line_after_doc_comments">empty_line_after_doc_comments
 <a href="#empty_line_after_doc_comments" class="anchor label">&para;</a> <a href="" class="copy-to-clipboard anchor label">&#128203;</a></div><span class="label lint-group group-suspicious">suspicious</span> <span class="label lint-level level-warn">warn</span> <span class="label doc-folding"></span></h2></label><div class="lint-docs"><div class="lint-doc-md"><h3>What it does</h3>
 <p>Checks for empty lines after doc comments.</p>
 <h3>Why is this bad?</h3>
