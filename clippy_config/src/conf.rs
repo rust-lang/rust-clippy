@@ -297,6 +297,9 @@ define_Conf! {
     /// default configuration of Clippy. By default, any configuration will replace the default value.
     #[lints(renamed_function_params)]
     allow_renamed_params_for("allow-renamed-params-for"): Vec<String> = DEFAULT_ALLOWED_TRAITS_WITH_RENAMED_PARAMS,
+    /// Whether `unreachable` should be allowed in test functions or `#[cfg(test)]`
+    #[lints(unreachable)]
+    allow_unreachable_in_tests("allow-unreachable-in-tests"): bool = false,
     /// Whether `unwrap` should be allowed in code always evaluated at compile time
     #[lints(unwrap_used)]
     allow_unwrap_in_consts("allow-unwrap-in-consts"): bool = true,

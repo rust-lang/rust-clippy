@@ -22,6 +22,7 @@ LL | foobar = 42
            allow-print-in-tests
            allow-private-module-inception
            allow-renamed-params-for
+           allow-unreachable-in-tests
            allow-unwrap-in-consts
            allow-unwrap-in-tests
            allow-unwrap-types

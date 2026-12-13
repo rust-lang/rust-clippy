@@ -174,3 +174,22 @@ mod issue17699 {
         outer! { proc_macros::with_span! { span panic!("FP") } }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    // should lint in `#[cfg(test)]` modules by default
+    #[test]
+    fn test_fn() {
+        panic!();
+        //~^ panic
+
+        todo!();
+        //~^ todo
+
+        unimplemented!();
+        //~^ unimplemented
+
+        unreachable!();
+        //~^ unreachable
+    }
+}

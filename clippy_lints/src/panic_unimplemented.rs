@@ -88,6 +88,7 @@ impl_lint_pass!(PanicUnimplemented => [PANIC, TODO, UNIMPLEMENTED, UNREACHABLE])
 
 pub struct PanicUnimplemented {
     allow_panic_in_tests: bool,
+    allow_unreachable_in_tests: bool,
     /// Cache of linted macro calls for avoiding lint duplication.
     /// Considering proc-macros, multiple different macros can be called at the same span.
     /// Therefore, both of `DefId` and `Span` are necessary.
@@ -98,6 +99,7 @@ impl PanicUnimplemented {
     pub fn new(conf: &'static Conf) -> Self {
         Self {
             allow_panic_in_tests: conf.allow_panic_in_tests,
+            allow_unreachable_in_tests: conf.allow_unreachable_in_tests,
             cache: FxHashSet::default(),
         }
     }
@@ -152,6 +154,9 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
                     );
                 },
                 Some(sym::unreachable_macro) => {
+                    if self.allow_unreachable_in_tests && is_in_test(cx.tcx, expr.hir_id) {
+                        return;
+                    }
                     span_lint(cx, UNREACHABLE, macro_call.span, "usage of the `unreachable!` macro");
                 },
                 _ => {},
