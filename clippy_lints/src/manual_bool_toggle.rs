@@ -47,21 +47,15 @@ impl ManualBoolToggle {
 impl LateLintPass<'_> for ManualBoolToggle {
     fn check_expr(&mut self, cx: &LateContext<'_>, expr: &Expr<'_>) {
         if let ExprKind::Assign(lhs, rhs, _) = &expr.kind
-            && let ExprKind::Unary(UnOp::Not, operand) = &rhs.kind
             && !expr.span.from_expansion()
             && !rhs.span.from_expansion()
             && !lhs.span.from_expansion()
+            // Checks that the given expression is a boolean toggle.
+            && let ExprKind::Unary(UnOp::Not, operand) = &rhs.kind
+            && eq_expr_value(cx, expr.span.ctxt(), lhs, operand)
+            && cx.typeck_results().expr_ty(lhs).is_bool()
+            && self.msrv.meets(cx, msrvs::BOOL_TOGGLE)
         {
-            // Check that left and right are the same and side-effect free
-            let ctxt = expr.span.ctxt();
-            if !eq_expr_value(cx, ctxt, lhs, operand) {
-                return;
-            }
-
-            if !cx.typeck_results().expr_ty(lhs).is_bool() {
-                return;
-            }
-
             let receiver = if let ExprKind::Unary(UnOp::Deref, inner) = lhs.kind
                 && let ty::Ref(..) = cx.typeck_results().expr_ty(inner).kind()
             {
@@ -70,9 +64,7 @@ impl LateLintPass<'_> for ManualBoolToggle {
                 lhs
             };
 
-            if self.msrv.meets(cx, msrvs::BOOL_TOGGLE) {
-                emit_toggle_suggestion(cx, expr, receiver);
-            }
+            emit_toggle_suggestion(cx, expr, receiver);
         }
     }
 }
