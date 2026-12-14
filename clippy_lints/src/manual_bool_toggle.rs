@@ -18,12 +18,12 @@ declare_clippy_lint! {
     ///
     /// ### Example
     /// ```no_run
-    /// # let some_bool = std::hint::black_box(false);
+    /// # let mut some_bool = std::hint::black_box(false);
     /// some_bool = !some_bool;
     /// ```
     /// Use instead:
     /// ```no_run
-    /// # let some_bool = std::hint::black_box(false);
+    /// # let mut some_bool = std::hint::black_box(false);
     /// some_bool.toggle();
     /// ```
     #[clippy::version = "1.102.0"]
