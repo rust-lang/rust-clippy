@@ -14,7 +14,7 @@ LL |     *foofoo = !*foofoo;
    |     ^^^^^^^^^^^^^^^^^^ help: consider using bool::toggle instead: `foofoo.toggle()`
 
 error: assigning a boolean to its negation
-  --> tests/ui/manual_bool_toggle.rs:25:5
+  --> tests/ui/manual_bool_toggle.rs:43:5
    |
 LL |     some_bool = !some_bool;
    |     ^^^^^^^^^^^^^^^^^^^^^^ help: consider using bool::toggle instead: `some_bool.toggle()`

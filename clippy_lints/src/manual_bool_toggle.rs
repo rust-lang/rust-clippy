@@ -46,13 +46,11 @@ impl ManualBoolToggle {
 
 impl LateLintPass<'_> for ManualBoolToggle {
     fn check_expr(&mut self, cx: &LateContext<'_>, expr: &Expr<'_>) {
-        // TODO: macro expansion handling
-        if expr.span.from_expansion() {
-            return;
-        }
-
         if let ExprKind::Assign(lhs, rhs, _) = &expr.kind
             && let ExprKind::Unary(UnOp::Not, operand) = &rhs.kind
+            && !expr.span.from_expansion()
+            && !rhs.span.from_expansion()
+            && !lhs.span.from_expansion()
         {
             // Check that left and right are the same and side-effect free
             let ctxt = expr.span.ctxt();
