@@ -445,5 +445,23 @@ error: this operation has no effect
 LL |     FLAG ^ false;
    |     ^^^^^^^^^^^^ help: consider reducing it to: `FLAG`
 
-error: aborting due to 74 previous errors
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:383:5
+   |
+LL |     true & a;
+   |     ^^^^^^^^ help: consider reducing it to: `a`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:385:5
+   |
+LL |     a & true;
+   |     ^^^^^^^^ help: consider reducing it to: `a`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:390:5
+   |
+LL |     (1 > 0) & &a;
+   |     ^^^^^^^^^^^^ help: consider reducing it to: `a`
+
+error: aborting due to 77 previous errors
 

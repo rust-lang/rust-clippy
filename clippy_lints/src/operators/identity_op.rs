@@ -18,9 +18,22 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    if !is_allowed(cx, expr, op, left, right) {
+    // Exclude case where the left or right side is associated function call returns a type which is
+    // `Self` that is not given explicitly, and the expression is not a let binding's init
+    // expression and the let binding has a type annotation, or a function's return value.
+    if (is_assoc_fn_without_type_instance(cx, left) || is_assoc_fn_without_type_instance(cx, right))
+        && !is_expr_used_with_type_annotation(cx, expr)
+    {
         return;
     }
+
+    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
+    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
+    let is_allowed_int_ops = (left_ty.is_integral() && right_ty.is_integral())
+            // `1 << 0` is a common pattern in bit manipulation code
+            && !(op == BinOpKind::Shl
+                && is_zero_integer_const(cx, right, expr.span.ctxt())
+                && integer_const(cx, left, expr.span.ctxt()) == Some(1));
 
     let ctxt = expr.span.ctxt();
     let suggest_identity = |kept_operand: &Expr<'_>| {
@@ -35,9 +48,7 @@ pub(crate) fn check<'tcx>(
         span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
     };
 
-    if cx.typeck_results().expr_ty(left).peel_refs().is_bool()
-        && cx.typeck_results().expr_ty(right).peel_refs().is_bool()
-    {
+    if left_ty.is_bool() && right_ty.is_bool() {
         if is_redundant_bool_op(cx, left, op, ctxt) {
             suggest_identity(right);
         } else if is_redundant_bool_op(cx, right, op, ctxt) {
@@ -45,36 +56,38 @@ pub(crate) fn check<'tcx>(
         }
     }
 
-    match op {
-        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => {
-            if is_redundant_op(cx, left, 0, ctxt) {
-                suggest_identity(right);
-            } else if is_redundant_op(cx, right, 0, ctxt) {
+    if is_allowed_int_ops {
+        match op {
+            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => {
+                if is_redundant_int_op(cx, left, 0, ctxt) {
+                    suggest_identity(right);
+                } else if is_redundant_int_op(cx, right, 0, ctxt) {
+                    suggest_identity(left);
+                }
+            },
+            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub if is_redundant_int_op(cx, right, 0, ctxt) => {
                 suggest_identity(left);
-            }
-        },
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub if is_redundant_op(cx, right, 0, ctxt) => {
-            suggest_identity(left);
-        },
-        BinOpKind::Mul => {
-            if is_redundant_op(cx, left, 1, ctxt) {
-                suggest_identity(right);
-            } else if is_redundant_op(cx, right, 1, ctxt) {
+            },
+            BinOpKind::Mul => {
+                if is_redundant_int_op(cx, left, 1, ctxt) {
+                    suggest_identity(right);
+                } else if is_redundant_int_op(cx, right, 1, ctxt) {
+                    suggest_identity(left);
+                }
+            },
+            BinOpKind::Div if is_redundant_int_op(cx, right, 1, ctxt) => {
                 suggest_identity(left);
-            }
-        },
-        BinOpKind::Div if is_redundant_op(cx, right, 1, ctxt) => {
-            suggest_identity(left);
-        },
-        BinOpKind::BitAnd => {
-            if is_redundant_op(cx, left, -1, ctxt) {
-                suggest_identity(right);
-            } else if is_redundant_op(cx, right, -1, ctxt) {
-                suggest_identity(left);
-            }
-        },
-        BinOpKind::Rem => check_remainder(cx, left, right, expr.span, left.span),
-        _ => (),
+            },
+            BinOpKind::BitAnd => {
+                if is_redundant_int_op(cx, left, -1, ctxt) {
+                    suggest_identity(right);
+                } else if is_redundant_int_op(cx, right, -1, ctxt) {
+                    suggest_identity(left);
+                }
+            },
+            BinOpKind::Rem => check_remainder(cx, left, right, expr.span, left.span),
+            _ => (),
+        }
     }
 }
 
@@ -158,34 +171,6 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
     Parens::Needed
 }
 
-fn is_allowed<'tcx>(
-    cx: &LateContext<'tcx>,
-    expr: &'tcx Expr<'tcx>,
-    cmp: BinOpKind,
-    left: &Expr<'tcx>,
-    right: &Expr<'tcx>,
-) -> bool {
-    // Exclude case where the left or right side is associated function call returns a type which is
-    // `Self` that is not given explicitly, and the expression is not a let binding's init
-    // expression and the let binding has a type annotation, or a function's return value.
-    if (is_assoc_fn_without_type_instance(cx, left) || is_assoc_fn_without_type_instance(cx, right))
-        && !is_expr_used_with_type_annotation(cx, expr)
-    {
-        return false;
-    }
-
-    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
-    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
-    let is_allowed_bool_ops = left_ty.is_bool() && right_ty.is_bool() && matches!(cmp, BinOpKind::BitXor);
-    let is_allowed_int_ops = (left_ty.is_integral() && right_ty.is_integral())
-        // `1 << 0` is a common pattern in bit manipulation code
-        && !(cmp == BinOpKind::Shl
-            && is_zero_integer_const(cx, right, expr.span.ctxt())
-            && integer_const(cx, left, expr.span.ctxt()) == Some(1));
-
-    is_allowed_bool_ops || is_allowed_int_ops
-}
-
 fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span: Span, arg: Span) {
     let ecx = ConstEvalCtxt::new(cx);
     let ctxt = span.ctxt();
@@ -201,11 +186,12 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
 fn is_redundant_bool_op(cx: &LateContext<'_>, e: &Expr<'_>, op: BinOpKind, ctxt: SyntaxContext) -> bool {
     match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
         Some(Constant::Bool(false)) => matches!(op, BinOpKind::BitXor),
+        Some(Constant::Bool(true)) => matches!(op, BinOpKind::BitAnd),
         _ => false,
     }
 }
 
-fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContext) -> bool {
+fn is_redundant_int_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContext) -> bool {
     if let Some(Constant::Int(v)) = ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
         let check = match cx.typeck_results().expr_ty(e).peel_refs().kind() {
             ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
