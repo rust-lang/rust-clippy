@@ -206,7 +206,7 @@ fn get_suggestion<'tcx>(
         )
     } else {
         let assertion_message =
-            format!("\"assertion `is {empty_prefix}empty` failed, contents: {{{receiver_snip}:?}}\"");
+            format!("\"assertion `is {empty_prefix}empty` failed\n  contents: {{{receiver_snip}:?}}\"");
         Some(vec![(
             condition_span,
             format!("{receiver_prefix}{receiver_snip}.is_empty(), {assertion_message}"),
@@ -412,18 +412,11 @@ fn suggestion_for_peeled_type<'tcx>(cx: &LateContext<'tcx>, ty: Ty<'tcx>) -> Opt
 /// element lacks the trait bound.
 fn has_required_traits<'tcx>(cx: &LateContext<'tcx>, ty: Ty<'tcx>) -> bool {
     let ty::Adt(_, args) = ty.kind() else { return false };
-    match (
-        args.get(0).and_then(ty::GenericArg::as_type),
-        args.get(1).and_then(ty::GenericArg::as_type),
-    ) {
-        (Some(key_type), Some(value_type)) => {
-            if let Some(debug_trait) = cx.tcx.get_diagnostic_item(sym::Debug) {
-                implements_trait(cx, key_type, debug_trait, &[]) && implements_trait(cx, value_type, debug_trait, &[])
-            } else {
-                false
-            }
-        },
-        _ => false,
+    if let Some(debug_trait) = cx.tcx.get_diagnostic_item(sym::Debug) {
+        implements_trait(cx, args.type_at(0), debug_trait, &[])
+            && implements_trait(cx, args.type_at(1), debug_trait, &[])
+    } else {
+        false
     }
 }
 

@@ -123,10 +123,6 @@ fn main() {
     let not_debug = vec![NotDebug];
     assert!(not_debug.is_empty());
 
-    hashmaps::lint_identifier();
-    hashmaps::lint_non_identifier();
-    hashmaps::do_not_lint();
-
     let mut vec_deque: VecDeque<i32> = VecDeque::new();
     vec_deque.push_back(0);
     assert_eq!(vec_deque, VecDeque::new());
@@ -258,30 +254,41 @@ mod hashmaps {
 
     pub(super) fn lint_identifier() {
         let mut hashmap: HashMap<&str, i32> = HashMap::new();
-        assert!(hashmap.is_empty(), "assertion `is empty` failed, contents: {hashmap:?}");
+        hashmap.insert("foo", 42);
+        assert!(hashmap.is_empty(), "assertion `is empty` failed
+  contents: {hashmap:?}");
         //~^ assert_is_empty
-        assert!(!hashmap.is_empty(), "assertion `is not empty` failed, contents: {hashmap:?}");
+        assert!(!hashmap.is_empty(), "assertion `is not empty` failed
+  contents: {hashmap:?}");
         //~^ assert_is_empty
-        debug_assert!(hashmap.is_empty(), "assertion `is empty` failed, contents: {hashmap:?}");
+        debug_assert!(hashmap.is_empty(), "assertion `is empty` failed
+  contents: {hashmap:?}");
         //~^ assert_is_empty
-        debug_assert!(!hashmap.is_empty(), "assertion `is not empty` failed, contents: {hashmap:?}");
+        debug_assert!(!hashmap.is_empty(), "assertion `is not empty` failed
+  contents: {hashmap:?}");
         //~^ assert_is_empty
         let hashmap_ref = &hashmap;
-        assert!(hashmap_ref.is_empty(), "assertion `is empty` failed, contents: {hashmap_ref:?}");
+        assert!(hashmap_ref.is_empty(), "assertion `is empty` failed
+  contents: {hashmap_ref:?}");
         //~^ assert_is_empty
-        assert!(!hashmap_ref.is_empty(), "assertion `is not empty` failed, contents: {hashmap_ref:?}");
+        assert!(!hashmap_ref.is_empty(), "assertion `is not empty` failed
+  contents: {hashmap_ref:?}");
         //~^ assert_is_empty
 
         let hashmap_double_ref = &&hashmap;
-        assert!(hashmap_double_ref.is_empty(), "assertion `is empty` failed, contents: {hashmap_double_ref:?}");
+        assert!(hashmap_double_ref.is_empty(), "assertion `is empty` failed
+  contents: {hashmap_double_ref:?}");
         //~^ assert_is_empty
-        assert!(!hashmap_double_ref.is_empty(), "assertion `is not empty` failed, contents: {hashmap_double_ref:?}");
+        assert!(!hashmap_double_ref.is_empty(), "assertion `is not empty` failed
+  contents: {hashmap_double_ref:?}");
         //~^ assert_is_empty
 
         let hashmap_mut_ref = &mut hashmap;
-        assert!(hashmap_mut_ref.is_empty(), "assertion `is empty` failed, contents: {hashmap_mut_ref:?}");
+        assert!(hashmap_mut_ref.is_empty(), "assertion `is empty` failed
+  contents: {hashmap_mut_ref:?}");
         //~^ assert_is_empty
-        assert!(!hashmap_mut_ref.is_empty(), "assertion `is not empty` failed, contents: {hashmap_mut_ref:?}");
+        assert!(!hashmap_mut_ref.is_empty(), "assertion `is not empty` failed
+  contents: {hashmap_mut_ref:?}");
         //~^ assert_is_empty
     }
 

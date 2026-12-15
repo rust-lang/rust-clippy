@@ -123,10 +123,6 @@ fn main() {
     let not_debug = vec![NotDebug];
     assert!(not_debug.is_empty());
 
-    hashmaps::lint_identifier();
-    hashmaps::lint_non_identifier();
-    hashmaps::do_not_lint();
-
     let mut vec_deque: VecDeque<i32> = VecDeque::new();
     vec_deque.push_back(0);
     assert!(vec_deque.is_empty());
@@ -258,6 +254,7 @@ mod hashmaps {
 
     pub(super) fn lint_identifier() {
         let mut hashmap: HashMap<&str, i32> = HashMap::new();
+        hashmap.insert("foo", 42);
         assert!(hashmap.is_empty());
         //~^ assert_is_empty
         assert!(!hashmap.is_empty());
