@@ -10,6 +10,7 @@ use rustc_lint::{LateContext, LintContext as _};
 use rustc_middle::ty::{self, Mutability, Ty};
 use rustc_span::Span;
 use rustc_span::def_id::LocalDefId;
+use rustc_span::symbol::sym;
 
 fn check_ty<'a>(cx: &LateContext<'a>, param: &hir::Ty<'a>, param_ty: Ty<'a>, fixes: &mut Vec<(Span, String)>) {
     if let ty::Ref(_, opt_ty, Mutability::Not) = param_ty.kind()
@@ -17,25 +18,31 @@ fn check_ty<'a>(cx: &LateContext<'a>, param: &hir::Ty<'a>, param_ty: Ty<'a>, fix
         && !gen_ty.is_ref()
         // Need to gen the original spans, so first parsing mid, and hir parsing afterward
         && let hir::TyKind::Ref(lifetime, ty, ..) = param.kind
-        && let hir::TyKind::Path(hir::QPath::Resolved(_, path)) = ty.kind
-        && let (Some(first), Some(last)) = (path.segments.first(), path.segments.last())
-        && let Some(hir::GenericArgs {
-            args: [hir::GenericArg::Type(opt_ty)],
-            ..
-        }) = last.args
         && !param.span.in_external_macro(cx.sess().source_map())
         && !is_from_proc_macro(cx, param)
     {
         let lifetime = snippet(cx, lifetime.ident.span, "..");
-        fixes.push((
-            param.span,
+        let space = if lifetime.is_empty() { "" } else { " " };
+        let sugg = if let hir::TyKind::Path(hir::QPath::Resolved(_, path)) = ty.kind
+            && let (Some(first), Some(last)) = (path.segments.first(), path.segments.last())
+            && last
+                .res
+                .opt_def_id()
+                .is_some_and(|id| cx.tcx.is_diagnostic_item(sym::Option, id))
+            && let Some(hir::GenericArgs {
+                args: [hir::GenericArg::Type(opt_ty)],
+                ..
+            }) = last.args
+        {
             format!(
-                "{}<&{lifetime}{}{}>",
+                "{}<&{lifetime}{space}{}>",
                 snippet(cx, first.ident.span.to(last.ident.span), ".."),
-                if lifetime.is_empty() { "" } else { " " },
                 snippet(cx, opt_ty.span, "..")
-            ),
-        ));
+            )
+        } else {
+            format!("Option<&{lifetime}{space}{gen_ty}>")
+        };
+        fixes.push((param.span, sugg));
     }
 }
 

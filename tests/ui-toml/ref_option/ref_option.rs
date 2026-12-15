@@ -111,4 +111,16 @@ pub mod proc_macros {
     );
 }
 
+type Link<T> = Option<Box<T>>;
+type OptU8 = Option<u8>;
+
+fn alias_link<T>(link: &Link<T>) {}
+//~^ ref_option
+fn alias_u8(opt: &OptU8) {}
+//~^ ref_option
+fn alias_link_ret<'a, T>(link: &'a Link<T>) -> &'a Link<T> {
+    //~^ ref_option
+    panic!()
+}
+
 fn main() {}

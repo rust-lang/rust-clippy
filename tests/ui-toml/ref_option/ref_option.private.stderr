@@ -120,5 +120,44 @@ LL -     fn private_opt_ret(&self) -> &Option<String> {
 LL +     fn private_opt_ret(&self) -> Option<&String> {
    |
 
-error: aborting due to 9 previous errors
+error: it is more idiomatic to use `Option<&T>` instead of `&Option<T>`
+  --> tests/ui-toml/ref_option/ref_option.rs:117:1
+   |
+LL | fn alias_link<T>(link: &Link<T>) {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: change this to
+   |
+LL - fn alias_link<T>(link: &Link<T>) {}
+LL + fn alias_link<T>(link: Option<&std::boxed::Box<T>>) {}
+   |
+
+error: it is more idiomatic to use `Option<&T>` instead of `&Option<T>`
+  --> tests/ui-toml/ref_option/ref_option.rs:119:1
+   |
+LL | fn alias_u8(opt: &OptU8) {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: change this to
+   |
+LL - fn alias_u8(opt: &OptU8) {}
+LL + fn alias_u8(opt: Option<&u8>) {}
+   |
+
+error: it is more idiomatic to use `Option<&T>` instead of `&Option<T>`
+  --> tests/ui-toml/ref_option/ref_option.rs:121:1
+   |
+LL | / fn alias_link_ret<'a, T>(link: &'a Link<T>) -> &'a Link<T> {
+LL | |
+LL | |     panic!()
+LL | | }
+   | |_^
+   |
+help: change this to
+   |
+LL - fn alias_link_ret<'a, T>(link: &'a Link<T>) -> &'a Link<T> {
+LL + fn alias_link_ret<'a, T>(link: Option<&'a std::boxed::Box<T>>) -> Option<&'a std::boxed::Box<T>> {
+   |
+
+error: aborting due to 12 previous errors
 
