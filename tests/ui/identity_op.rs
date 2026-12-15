@@ -376,3 +376,17 @@ fn issue_18180() {
     a ^ true;
     true ^ a;
 }
+fn issue_18246() {
+    let a = true;
+    let ref_a = &a;
+    // BitAnd true triggers on both sides
+    true & a;
+    //~^ identity_op
+    a & true;
+    //~^ identity_op
+    // missmatched operands don't trigger
+    false & a;
+    // triggers through const expressions and references
+    (1 > 0) & &a;
+    //~^ identity_op
+}
