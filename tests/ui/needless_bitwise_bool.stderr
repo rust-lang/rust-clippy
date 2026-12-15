@@ -1,5 +1,5 @@
 error: use of bitwise operator instead of lazy operator between booleans
-  --> tests/ui/needless_bitwise_bool.rs:23:8
+  --> tests/ui/needless_bitwise_bool.rs:24:8
    |
 LL |     if y & !x {
    |        ^^^^^^ help: try: `y && !x`
@@ -8,13 +8,13 @@ LL |     if y & !x {
    = help: to override `-D warnings` add `#[allow(clippy::needless_bitwise_bool)]`
 
 error: use of bitwise operator instead of lazy operator between booleans
-  --> tests/ui/needless_bitwise_bool.rs:38:8
+  --> tests/ui/needless_bitwise_bool.rs:39:8
    |
 LL |     if y & (0 < 1) {
    |        ^^^^^^^^^^^ help: try: `y && (0 < 1)`
 
 error: use of bitwise operator instead of lazy operator between booleans
-  --> tests/ui/needless_bitwise_bool.rs:51:8
+  --> tests/ui/needless_bitwise_bool.rs:52:8
    |
 LL |     if inverse!(y) & inverse!(x) {
    |        ^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `inverse!(y) && inverse!(x)`
