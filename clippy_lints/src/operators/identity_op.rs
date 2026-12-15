@@ -48,6 +48,12 @@ pub(crate) fn check<'tcx>(
         span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
     };
 
+    let address_redundant_int = |operands: &[&Expr<'_>], m: i8| {
+        if let Some(&op) = operands.iter().find(|op| is_redundant_int_op(cx, op, m, ctxt)) {
+            suggest_identity(if std::ptr::eq(op, right) { left } else { right });
+        }
+    };
+
     if left_ty.is_bool() && right_ty.is_bool() {
         if is_redundant_bool_op(cx, left, op, ctxt) {
             suggest_identity(right);
@@ -58,33 +64,11 @@ pub(crate) fn check<'tcx>(
 
     if is_allowed_int_ops {
         match op {
-            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => {
-                if is_redundant_int_op(cx, left, 0, ctxt) {
-                    suggest_identity(right);
-                } else if is_redundant_int_op(cx, right, 0, ctxt) {
-                    suggest_identity(left);
-                }
-            },
-            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub if is_redundant_int_op(cx, right, 0, ctxt) => {
-                suggest_identity(left);
-            },
-            BinOpKind::Mul => {
-                if is_redundant_int_op(cx, left, 1, ctxt) {
-                    suggest_identity(right);
-                } else if is_redundant_int_op(cx, right, 1, ctxt) {
-                    suggest_identity(left);
-                }
-            },
-            BinOpKind::Div if is_redundant_int_op(cx, right, 1, ctxt) => {
-                suggest_identity(left);
-            },
-            BinOpKind::BitAnd => {
-                if is_redundant_int_op(cx, left, -1, ctxt) {
-                    suggest_identity(right);
-                } else if is_redundant_int_op(cx, right, -1, ctxt) {
-                    suggest_identity(left);
-                }
-            },
+            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => address_redundant_int(&[left, right], 0),
+            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => address_redundant_int(&[right], 0),
+            BinOpKind::Mul => address_redundant_int(&[left, right], 1),
+            BinOpKind::Div => address_redundant_int(&[right], 1),
+            BinOpKind::BitAnd => address_redundant_int(&[left, right], -1),
             BinOpKind::Rem => check_remainder(cx, left, right, expr.span, left.span),
             _ => (),
         }
