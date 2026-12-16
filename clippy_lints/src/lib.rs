@@ -196,6 +196,7 @@ mod manual_assert;
 mod manual_assert_eq;
 mod manual_async_fn;
 mod manual_bits;
+mod manual_bool_toggle;
 mod manual_checked_ops;
 mod manual_clamp;
 mod manual_float_methods;
@@ -874,6 +875,7 @@ rustc_lint::late_lint_methods!(
         BufreaderStdin: bufreader_stdin::BufreaderStdin = bufreader_stdin::BufreaderStdin::new(),
         IfsAsLogicalOps: ifs_as_logical_ops::IfsAsLogicalOps = ifs_as_logical_ops::IfsAsLogicalOps,
         UndocumentedMayPanicCall: undocumented_may_panic_call::UndocumentedMayPanicCall = undocumented_may_panic_call::UndocumentedMayPanicCall::new(tcx, conf),
+        ManualBoolToggle: manual_bool_toggle::ManualBoolToggle = manual_bool_toggle::ManualBoolToggle::new(conf),
         // add late passes here, used by `cargo dev new_lint`
     ]]
 );
