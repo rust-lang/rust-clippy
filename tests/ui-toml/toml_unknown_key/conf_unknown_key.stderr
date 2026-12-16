@@ -14,6 +14,7 @@ LL | foobar = 42
            allow-exact-repetitions
            allow-expect-in-consts
            allow-expect-in-tests
+           allow-in-tests
            allow-indexing-slicing-in-tests
            allow-large-stack-frames-in-tests
            allow-mixed-uninlined-format-args
@@ -22,7 +23,6 @@ LL | foobar = 42
            allow-print-in-tests
            allow-private-module-inception
            allow-renamed-params-for
-           allow-unreachable-in-tests
            allow-unwrap-in-consts
            allow-unwrap-in-tests
            allow-unwrap-types

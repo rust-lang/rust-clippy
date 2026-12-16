@@ -1,4 +1,5 @@
 use clippy_config::Conf;
+use clippy_config::types::AllowInTestsKind;
 use clippy_utils::diagnostics::span_lint;
 use clippy_utils::macros::{first_node_in_macro, is_panic, root_macro_call};
 use clippy_utils::source::SpanExt as _;
@@ -86,9 +87,23 @@ declare_clippy_lint! {
 
 impl_lint_pass!(PanicUnimplemented => [PANIC, TODO, UNIMPLEMENTED, UNREACHABLE]);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllowInTests {
+    Yes,
+    No,
+}
+
+impl From<bool> for AllowInTests {
+    fn from(value: bool) -> Self {
+        if value { AllowInTests::Yes } else { AllowInTests::No }
+    }
+}
+
 pub struct PanicUnimplemented {
-    allow_panic_in_tests: bool,
-    allow_unreachable_in_tests: bool,
+    allow_panic_in_tests: AllowInTests,
+    allow_todo_in_tests: AllowInTests,
+    allow_unimplemented_in_tests: AllowInTests,
+    allow_unreachable_in_tests: AllowInTests,
     /// Cache of linted macro calls for avoiding lint duplication.
     /// Considering proc-macros, multiple different macros can be called at the same span.
     /// Therefore, both of `DefId` and `Span` are necessary.
@@ -98,8 +113,10 @@ pub struct PanicUnimplemented {
 impl PanicUnimplemented {
     pub fn new(conf: &'static Conf) -> Self {
         Self {
-            allow_panic_in_tests: conf.allow_panic_in_tests,
-            allow_unreachable_in_tests: conf.allow_unreachable_in_tests,
+            allow_panic_in_tests: conf.allow_panic_in_tests.into(),
+            allow_todo_in_tests: conf.allow_in_tests.contains(&AllowInTestsKind::Todo).into(),
+            allow_unimplemented_in_tests: conf.allow_in_tests.contains(&AllowInTestsKind::Unimplemented).into(),
+            allow_unreachable_in_tests: conf.allow_in_tests.contains(&AllowInTestsKind::Unreachable).into(),
             cache: FxHashSet::default(),
         }
     }
@@ -123,7 +140,7 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
         {
             if is_panic(cx, macro_call.def_id) {
                 if is_inside_always_const_context(cx.tcx, expr.hir_id)
-                    || self.allow_panic_in_tests && is_in_test(cx.tcx, expr.hir_id)
+                    || self.allow_panic_in_tests == AllowInTests::Yes && is_in_test(cx.tcx, expr.hir_id)
                 {
                     return;
                 }
@@ -138,6 +155,9 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
             }
             match cx.tcx.get_diagnostic_name(macro_call.def_id) {
                 Some(sym::todo_macro) => {
+                    if self.allow_todo_in_tests == AllowInTests::Yes && is_in_test(cx.tcx, expr.hir_id) {
+                        return;
+                    }
                     span_lint(
                         cx,
                         TODO,
@@ -146,6 +166,9 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
                     );
                 },
                 Some(sym::unimplemented_macro) => {
+                    if self.allow_unimplemented_in_tests == AllowInTests::Yes && is_in_test(cx.tcx, expr.hir_id) {
+                        return;
+                    }
                     span_lint(
                         cx,
                         UNIMPLEMENTED,
@@ -154,7 +177,7 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
                     );
                 },
                 Some(sym::unreachable_macro) => {
-                    if self.allow_unreachable_in_tests && is_in_test(cx.tcx, expr.hir_id) {
+                    if self.allow_unreachable_in_tests == AllowInTests::Yes && is_in_test(cx.tcx, expr.hir_id) {
                         return;
                     }
                     span_lint(cx, UNREACHABLE, macro_call.span, "usage of the `unreachable!` macro");
@@ -167,7 +190,7 @@ impl<'tcx> LateLintPass<'tcx> for PanicUnimplemented {
             && cx.tcx.is_diagnostic_item(sym::panic_any, def_id)
         {
             if is_inside_always_const_context(cx.tcx, expr.hir_id)
-                || self.allow_panic_in_tests && is_in_test(cx.tcx, expr.hir_id)
+                || self.allow_panic_in_tests == AllowInTests::Yes && is_in_test(cx.tcx, expr.hir_id)
             {
                 return;
             }

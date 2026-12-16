@@ -101,6 +101,18 @@ Whether `expect` should be allowed in test functions or `#[cfg(test)]`
 * [`expect_used`](https://clippy.rust-lang.org/main/index.html#expect_used)
 
 
+## `allow-in-tests`
+Options should be allowed in test functions or `#[cfg(test)]`
+
+**Default Value:** `[]`
+
+---
+**Affected lints:**
+* [`todo`](https://clippy.rust-lang.org/main/index.html#todo)
+* [`unimplemented`](https://clippy.rust-lang.org/main/index.html#unimplemented)
+* [`unreachable`](https://clippy.rust-lang.org/main/index.html#unreachable)
+
+
 ## `allow-indexing-slicing-in-tests`
 Whether `indexing_slicing` should be allowed in test functions or `#[cfg(test)]`
 
@@ -192,16 +204,6 @@ default configuration of Clippy. By default, any configuration will replace the 
 ---
 **Affected lints:**
 * [`renamed_function_params`](https://clippy.rust-lang.org/main/index.html#renamed_function_params)
-
-
-## `allow-unreachable-in-tests`
-Whether `unreachable` should be allowed in test functions or `#[cfg(test)]`
-
-**Default Value:** `false`
-
----
-**Affected lints:**
-* [`unreachable`](https://clippy.rust-lang.org/main/index.html#unreachable)
 
 
 ## `allow-unwrap-in-consts`
