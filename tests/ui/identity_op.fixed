@@ -5,6 +5,7 @@
     clippy::deref_addrof,
     clippy::double_parens,
     clippy::no_effect,
+    clippy::short_circuit_statement,
     clippy::unnecessary_operation
 )]
 
@@ -389,5 +390,35 @@ fn issue_18246() {
     false & a;
     // triggers through const expressions and references
     a;
+    //~^ identity_op
+}
+
+fn issue_18245() {
+    let a = true;
+    let ref_a = &a;
+    // BitAnd true triggers on both sides
+    a;
+    //~^ identity_op
+    a;
+    //~^ identity_op
+    // missmatched operands don't trigger
+    true | a;
+    // triggers through const expressions and references
+    a;
+    //~^ identity_op
+}
+
+fn and_or() {
+    let a = true;
+    let ref_a = &a;
+    // BitAnd true triggers on both sides
+    a;
+    //~^ identity_op
+    a;
+    //~^ identity_op
+    // missmatched operands don't trigger
+    true || a;
+    // triggers through const expressions and references
+    *ref_a;
     //~^ identity_op
 }
