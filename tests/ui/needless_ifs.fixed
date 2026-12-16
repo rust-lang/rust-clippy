@@ -7,6 +7,7 @@
     clippy::unnecessary_operation
 )]
 #![expect(
+    clippy::identity_op,
     clippy::if_same_then_else,
     clippy::ifs_same_cond,
     clippy::needless_else,

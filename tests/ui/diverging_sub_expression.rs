@@ -1,5 +1,5 @@
 #![warn(clippy::diverging_sub_expression)]
-#![expect(clippy::match_same_arms, clippy::overly_complex_bool_expr)]
+#![expect(clippy::identity_op, clippy::match_same_arms, clippy::overly_complex_bool_expr)]
 #![allow(clippy::nonminimal_bool)]
 
 #[allow(clippy::empty_loop)]

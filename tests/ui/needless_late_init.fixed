@@ -1,7 +1,12 @@
 //@aux-build:proc_macros.rs
 #![warn(clippy::needless_late_init)]
 #![allow(clippy::let_and_return)]
-#![expect(clippy::blocks_in_conditions, clippy::let_unit_value, clippy::useless_vec)]
+#![expect(
+    clippy::blocks_in_conditions,
+    clippy::identity_op,
+    clippy::let_unit_value,
+    clippy::useless_vec
+)]
 
 extern crate proc_macros;
 

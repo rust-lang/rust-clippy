@@ -1,3 +1,4 @@
+#![allow(clippy::identity_op)]
 #![warn(clippy::short_circuit_statement)]
 
 fn main() {
