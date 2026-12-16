@@ -21,7 +21,6 @@ pub(crate) fn check<'tcx>(
     if op.is_comparison() {
         return;
     }
-
     // Remainders need eval_full_int
     if op == BinOpKind::Rem {
         check_remainder(cx, left, right, expr.span, left.span);
@@ -73,7 +72,7 @@ pub(crate) fn check<'tcx>(
 
         if is_redundant_op(right_eval(), neutral_op.elmt, cx.tcx, right_ty) {
             suggest_identity(left);
-        } else if matches!(neutral_op.pos, BinOpPositions::Both)
+        } else if matches!(neutral_op.pos, BinOpNeutralPos::Both)
             && is_redundant_op(left_eval(), neutral_op.elmt, cx.tcx, left_ty)
         {
             suggest_identity(right);
@@ -88,13 +87,13 @@ enum NeutralElement {
     AllBits,
 }
 
-enum BinOpPositions {
+enum BinOpNeutralPos {
     Both,
     Right,
 }
 
 struct NeutralOperation {
-    pos: BinOpPositions,
+    pos: BinOpNeutralPos,
     elmt: NeutralElement,
 }
 
@@ -102,23 +101,23 @@ impl NeutralOperation {
     fn of_bin_op(op: BinOpKind) -> Option<Self> {
         Some(match op {
             BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Or => Self {
-                pos: BinOpPositions::Both,
+                pos: BinOpNeutralPos::Both,
                 elmt: NeutralElement::NoBits,
             },
             BinOpKind::Mul => Self {
-                pos: BinOpPositions::Both,
+                pos: BinOpNeutralPos::Both,
                 elmt: NeutralElement::OneBit,
             },
             BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => Self {
-                pos: BinOpPositions::Right,
+                pos: BinOpNeutralPos::Right,
                 elmt: NeutralElement::NoBits,
             },
             BinOpKind::Div => Self {
-                pos: BinOpPositions::Right,
+                pos: BinOpNeutralPos::Right,
                 elmt: NeutralElement::OneBit,
             },
             BinOpKind::BitAnd | BinOpKind::And => Self {
-                pos: BinOpPositions::Both,
+                pos: BinOpNeutralPos::Both,
                 elmt: NeutralElement::AllBits,
             },
             _ => return None,
