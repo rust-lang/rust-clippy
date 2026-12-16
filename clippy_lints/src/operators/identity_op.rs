@@ -6,7 +6,7 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::{BinOpKind, Expr, ExprKind, Node, Path, QPath};
 use rustc_lint::LateContext;
-use rustc_middle::ty;
+use rustc_middle::ty::{self, Ty};
 use rustc_span::{Span, SyntaxContext, kw};
 
 use super::IDENTITY_OP;
@@ -27,15 +27,18 @@ pub(crate) fn check<'tcx>(
         return;
     }
 
-    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
-    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
-    let is_allowed_int_ops = (left_ty.is_integral() && right_ty.is_integral())
-            // `1 << 0` is a common pattern in bit manipulation code
-            && !(op == BinOpKind::Shl
-                && is_zero_integer_const(cx, right, expr.span.ctxt())
-                && integer_const(cx, left, expr.span.ctxt()) == Some(1));
-
     let ctxt = expr.span.ctxt();
+
+    if op == BinOpKind::Rem {
+        check_remainder(cx, left, right, expr.span, left.span);
+        return;
+    }
+
+    // `1 << 0` is a common pattern in bit manipulation code
+    if op == BinOpKind::Shl && is_zero_integer_const(cx, right, ctxt) && integer_const(cx, left, ctxt) == Some(1) {
+        return;
+    }
+
     let suggest_identity = |kept_operand: &Expr<'_>| {
         // we need to know whether a ref is coerced to a value
         // if a ref is coerced, then the suggested lint must deref it
@@ -48,29 +51,90 @@ pub(crate) fn check<'tcx>(
         span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
     };
 
-    let address_redundant_int = |operands: &[&Expr<'_>], m: i8| {
-        if let Some(&op) = operands.iter().find(|op| is_redundant_int_op(cx, op, m, ctxt)) {
-            suggest_identity(if std::ptr::eq(op, right) { left } else { right });
-        }
+    let terms = [left, right];
+    let op_term = |pos: BinOpPositions| match pos {
+        BinOpPositions::Right => &terms[1..2],
+        BinOpPositions::Both => &terms,
     };
+    let operands_have_same_type_kind_ish =
+        std::mem::discriminant(&cx.typeck_results().expr_ty(left).peel_refs().kind())
+            == std::mem::discriminant(&cx.typeck_results().expr_ty(right).peel_refs().kind());
 
-    if left_ty.is_bool() && right_ty.is_bool() {
-        if is_redundant_bool_op(cx, left, op, ctxt) {
-            suggest_identity(right);
-        } else if is_redundant_bool_op(cx, right, op, ctxt) {
-            suggest_identity(left);
+    if let Some(neutral_operation) = NeutralOperation::of_bin_op(op)
+        && operands_have_same_type_kind_ish
+        && let Some(&term) = op_term(neutral_operation.pos)
+            .iter()
+            .find(|&term| is_redundant_op(cx, term, neutral_operation.elmt, ctxt))
+    {
+        suggest_identity(if std::ptr::eq(term, left) { right } else { left });
+    }
+}
+
+#[derive(Clone, Copy)]
+enum NeutralElement {
+    NoBits,
+    OneBit,
+    AllBits,
+}
+
+enum BinOpPositions {
+    Both,
+    Right,
+}
+
+struct NeutralOperation {
+    pos: BinOpPositions,
+    elmt: NeutralElement,
+}
+
+impl NeutralOperation {
+    fn of_bin_op(op: BinOpKind) -> Option<Self> {
+        Some(match op {
+            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => Self {
+                pos: BinOpPositions::Both,
+                elmt: NeutralElement::NoBits,
+            },
+            BinOpKind::Mul => Self {
+                pos: BinOpPositions::Both,
+                elmt: NeutralElement::OneBit,
+            },
+            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => Self {
+                pos: BinOpPositions::Right,
+                elmt: NeutralElement::NoBits,
+            },
+            BinOpKind::Div => Self {
+                pos: BinOpPositions::Right,
+                elmt: NeutralElement::OneBit,
+            },
+            BinOpKind::BitAnd => Self {
+                pos: BinOpPositions::Both,
+                elmt: NeutralElement::AllBits,
+            },
+            _ => return None,
+        })
+    }
+}
+
+impl NeutralElement {
+    /// Converts the [`NeutralElement`] to an integer type `int_ty`
+    ///
+    /// # Panics
+    /// Panics if passed a non-integer type.
+    fn as_int(self, cx: &LateContext<'_>, int_ty: Ty<'_>) -> u128 {
+        match self {
+            Self::NoBits => 0,
+            Self::OneBit => 1,
+            Self::AllBits => match int_ty.kind() {
+                ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
+                ty::Uint(uty) => clip(cx.tcx, !0, uty),
+                _ => unreachable!(),
+            },
         }
     }
-
-    if is_allowed_int_ops {
-        match op {
-            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => address_redundant_int(&[left, right], 0),
-            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => address_redundant_int(&[right], 0),
-            BinOpKind::Mul => address_redundant_int(&[left, right], 1),
-            BinOpKind::Div => address_redundant_int(&[right], 1),
-            BinOpKind::BitAnd => address_redundant_int(&[left, right], -1),
-            BinOpKind::Rem => check_remainder(cx, left, right, expr.span, left.span),
-            _ => (),
+    fn as_bool(self) -> bool {
+        match self {
+            Self::OneBit | Self::AllBits => true,
+            Self::NoBits => false,
         }
     }
 }
@@ -167,31 +231,12 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
     }
 }
 
-fn is_redundant_bool_op(cx: &LateContext<'_>, e: &Expr<'_>, op: BinOpKind, ctxt: SyntaxContext) -> bool {
+fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, ne: NeutralElement, ctxt: SyntaxContext) -> bool {
     match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
-        Some(Constant::Bool(false)) => matches!(op, BinOpKind::BitXor),
-        Some(Constant::Bool(true)) => matches!(op, BinOpKind::BitAnd),
+        Some(Constant::Bool(b)) => b == ne.as_bool(),
+        Some(Constant::Int(v)) => v == ne.as_int(cx, cx.typeck_results().expr_ty(e).peel_refs()),
         _ => false,
     }
-}
-
-fn is_redundant_int_op(cx: &LateContext<'_>, e: &Expr<'_>, m: i8, ctxt: SyntaxContext) -> bool {
-    if let Some(Constant::Int(v)) = ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
-        let check = match cx.typeck_results().expr_ty(e).peel_refs().kind() {
-            ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
-            ty::Uint(uty) => clip(cx.tcx, !0, uty),
-            _ => return false,
-        };
-        if match m {
-            0 => v == 0,
-            -1 => v == check,
-            1 => v == 1,
-            _ => unreachable!(),
-        } {
-            return true;
-        }
-    }
-    false
 }
 
 fn span_ineffective_operation(
