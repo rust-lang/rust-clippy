@@ -1,5 +1,5 @@
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:17:5
+  --> tests/ui/collapsible_if_let_chains.rs:18:5
    |
 LL | /     if let Some(a) = Some(3) {
 LL | |         if let Some(b) = Some(4) {
@@ -19,7 +19,7 @@ LL ~         }
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:24:5
+  --> tests/ui/collapsible_if_let_chains.rs:25:5
    |
 LL | /     if let Some(a) = Some(3) {
 LL | |         if a + 1 == 4 {
@@ -37,7 +37,7 @@ LL ~         }
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:31:5
+  --> tests/ui/collapsible_if_let_chains.rs:32:5
    |
 LL | /     if Some(3) == Some(4).map(|x| x - 1) {
 LL | |         if let Some(b) = Some(4) {
@@ -55,7 +55,7 @@ LL ~         }
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:43:5
+  --> tests/ui/collapsible_if_let_chains.rs:44:5
    |
 LL | /     if let 0 = 1 {
 LL | |         if truth() {}
@@ -69,7 +69,7 @@ LL ~         && truth() {}
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:49:5
+  --> tests/ui/collapsible_if_let_chains.rs:50:5
    |
 LL | /     if truth() {
 LL | |         if let 0 = 1 {}
@@ -83,7 +83,7 @@ LL ~         && let 0 = 1 {}
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:56:5
+  --> tests/ui/collapsible_if_let_chains.rs:57:5
    |
 LL | /     if truth() {
 LL | |         if let 0 = 1 {
@@ -101,7 +101,7 @@ LL ~         }
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:57:9
+  --> tests/ui/collapsible_if_let_chains.rs:58:9
    |
 LL | /         if let 0 = 1 {
 LL | |             if truth() {}
@@ -115,7 +115,7 @@ LL ~             && truth() {}
    |
 
 error: this `if` statement can be collapsed
-  --> tests/ui/collapsible_if_let_chains.rs:73:5
+  --> tests/ui/collapsible_if_let_chains.rs:74:5
    |
 LL | /     if let 0 = 1 {
 LL | |         if true {}

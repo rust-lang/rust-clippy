@@ -1,7 +1,12 @@
 //@aux-build:proc_macro_attr.rs
 
 #![warn(clippy::blocks_in_conditions)]
-#![expect(unnecessary_transmutes, clippy::missing_transmute_annotations, clippy::needless_ifs)]
+#![expect(
+    unnecessary_transmutes,
+    clippy::identity_op,
+    clippy::missing_transmute_annotations,
+    clippy::needless_ifs
+)]
 
 macro_rules! blocky {
     () => {{ true }};

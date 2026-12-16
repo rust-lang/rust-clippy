@@ -2,6 +2,7 @@
 #![warn(clippy::nonminimal_bool)]
 #![expect(
     clippy::diverging_sub_expression,
+    clippy::identity_op,
     clippy::needless_ifs,
     clippy::redundant_pattern_matching
 )]

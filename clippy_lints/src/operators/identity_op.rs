@@ -1,4 +1,4 @@
-use clippy_utils::consts::{ConstEvalCtxt, Constant, FullInt, integer_const, is_zero_integer_const};
+use clippy_utils::consts::{ConstEvalCtxt, Constant, FullInt};
 use clippy_utils::diagnostics::span_lint_and_sugg;
 use clippy_utils::source::snippet_with_applicability;
 use clippy_utils::{ExprUseNode, clip, get_expr_use_site, peel_hir_expr_refs, unsext};
@@ -6,8 +6,8 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::{BinOpKind, Expr, ExprKind, Node, Path, QPath};
 use rustc_lint::LateContext;
-use rustc_middle::ty::{self, Ty};
-use rustc_span::{Span, SyntaxContext, kw};
+use rustc_middle::ty::{self, Ty, TyCtxt};
+use rustc_span::{Span, kw};
 
 use super::IDENTITY_OP;
 
@@ -18,55 +18,66 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    // Exclude case where the left or right side is associated function call returns a type which is
-    // `Self` that is not given explicitly, and the expression is not a let binding's init
-    // expression and the let binding has a type annotation, or a function's return value.
-    if (is_assoc_fn_without_type_instance(cx, left) || is_assoc_fn_without_type_instance(cx, right))
-        && !is_expr_used_with_type_annotation(cx, expr)
-    {
+    if op.is_comparison() {
         return;
     }
 
-    let ctxt = expr.span.ctxt();
-
+    // Remainders need eval_full_int
     if op == BinOpKind::Rem {
         check_remainder(cx, left, right, expr.span, left.span);
         return;
     }
 
-    // `1 << 0` is a common pattern in bit manipulation code
-    if op == BinOpKind::Shl && is_zero_integer_const(cx, right, ctxt) && integer_const(cx, left, ctxt) == Some(1) {
+    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
+    if !right_ty.is_integral() && !right_ty.is_bool() {
         return;
     }
 
-    let suggest_identity = |kept_operand: &Expr<'_>| {
-        // we need to know whether a ref is coerced to a value
-        // if a ref is coerced, then the suggested lint must deref it
-        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
-        // we do this by checking the _kind_ of the type of the expression
-        // if it's a ref, we then check whether it is erased, and that's it.
-        let peeled = peel_hir_expr_refs(kept_operand).0;
-        let is_coerced = expr_is_erased_ref(cx, peeled);
-        let paren = needs_parenthesis(cx, expr, kept_operand);
-        span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
-    };
+    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
+    if !(right_ty.is_integral() && left_ty.is_integral() || right_ty.is_bool() && left_ty.is_bool()) {
+        return;
+    }
 
-    let terms = [left, right];
-    let op_term = |pos: BinOpPositions| match pos {
-        BinOpPositions::Right => &terms[1..2],
-        BinOpPositions::Both => &terms,
-    };
-    let operands_have_same_type_kind_ish =
-        std::mem::discriminant(&cx.typeck_results().expr_ty(left).peel_refs().kind())
-            == std::mem::discriminant(&cx.typeck_results().expr_ty(right).peel_refs().kind());
+    let ctxt = expr.span.ctxt();
 
-    if let Some(neutral_operation) = NeutralOperation::of_bin_op(op)
-        && operands_have_same_type_kind_ish
-        && let Some(&term) = op_term(neutral_operation.pos)
-            .iter()
-            .find(|&term| is_redundant_op(cx, term, neutral_operation.elmt, ctxt))
-    {
-        suggest_identity(if std::ptr::eq(term, left) { right } else { left });
+    if let Some(neutral_op) = NeutralOperation::of_bin_op(op) {
+        // Exclude case where the left or right side is associated function call returns a type which is
+        // `Self` that is not given explicitly, and the expression is not a let binding's init
+        // expression and the let binding has a type annotation, or a function's return value.
+        if (is_assoc_fn_without_type_instance(cx, left) || is_assoc_fn_without_type_instance(cx, right))
+            && !is_expr_used_with_type_annotation(cx, expr)
+        {
+            return;
+        }
+
+        let suggest_identity = |kept_operand: &Expr<'_>| {
+            // we need to know whether a ref is coerced to a value
+            // if a ref is coerced, then the suggested lint must deref it
+            // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
+            // we do this by checking the _kind_ of the type of the expression
+            // if it's a ref, we then check whether it is erased, and that's it.
+            let peeled = peel_hir_expr_refs(kept_operand).0;
+            let is_coerced = expr_is_erased_ref(cx, peeled);
+            let paren = needs_parenthesis(cx, expr, kept_operand);
+            span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
+        };
+
+        // Closures so for lazy evaluation
+        let right_eval = || ConstEvalCtxt::new(cx).eval_local(right, ctxt).map(Constant::peel_refs);
+        let left_eval = || ConstEvalCtxt::new(cx).eval_local(left, ctxt).map(Constant::peel_refs);
+
+        // `1 << 0` is a common pattern in bit manipulation code
+        if op == BinOpKind::Shl && right_eval() == Some(Constant::Int(0)) && left_eval() == Some(Constant::Int(1)) {
+            return;
+        }
+
+        if is_redundant_op(right_eval(), neutral_op.elmt, cx.tcx, right_ty) {
+            suggest_identity(left);
+        } else if matches!(neutral_op.pos, BinOpPositions::Both)
+            && is_redundant_op(left_eval(), neutral_op.elmt, cx.tcx, left_ty)
+        {
+            suggest_identity(right);
+        }
     }
 }
 
@@ -90,7 +101,7 @@ struct NeutralOperation {
 impl NeutralOperation {
     fn of_bin_op(op: BinOpKind) -> Option<Self> {
         Some(match op {
-            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => Self {
+            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Or => Self {
                 pos: BinOpPositions::Both,
                 elmt: NeutralElement::NoBits,
             },
@@ -106,7 +117,7 @@ impl NeutralOperation {
                 pos: BinOpPositions::Right,
                 elmt: NeutralElement::OneBit,
             },
-            BinOpKind::BitAnd => Self {
+            BinOpKind::BitAnd | BinOpKind::And => Self {
                 pos: BinOpPositions::Both,
                 elmt: NeutralElement::AllBits,
             },
@@ -120,13 +131,13 @@ impl NeutralElement {
     ///
     /// # Panics
     /// Panics if passed a non-integer type.
-    fn as_int(self, cx: &LateContext<'_>, int_ty: Ty<'_>) -> u128 {
+    fn as_int(self, tcx: TyCtxt<'_>, int_ty: Ty<'_>) -> u128 {
         match self {
             Self::NoBits => 0,
             Self::OneBit => 1,
             Self::AllBits => match int_ty.kind() {
-                ty::Int(ity) => unsext(cx.tcx, -1_i128, ity),
-                ty::Uint(uty) => clip(cx.tcx, !0, uty),
+                ty::Int(ity) => unsext(tcx, -1_i128, ity),
+                ty::Uint(uty) => clip(tcx, !0, uty),
                 _ => unreachable!(),
             },
         }
@@ -231,10 +242,14 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
     }
 }
 
-fn is_redundant_op(cx: &LateContext<'_>, e: &Expr<'_>, ne: NeutralElement, ctxt: SyntaxContext) -> bool {
-    match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "small constants should pass by value faster than by reference"
+)]
+fn is_redundant_op(c: Option<Constant>, ne: NeutralElement, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+    match c {
         Some(Constant::Bool(b)) => b == ne.as_bool(),
-        Some(Constant::Int(v)) => v == ne.as_int(cx, cx.typeck_results().expr_ty(e).peel_refs()),
+        Some(Constant::Int(v)) => v == ne.as_int(tcx, ty),
         _ => false,
     }
 }

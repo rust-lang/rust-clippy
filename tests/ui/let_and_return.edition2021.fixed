@@ -3,6 +3,7 @@
 //@[edition2024] edition:2024
 
 #![warn(clippy::let_and_return)]
+#![expect(clippy::identity_op)]
 
 use std::cell::RefCell;
 

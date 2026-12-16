@@ -376,6 +376,7 @@ fn issue_18180() {
     a ^ true;
     true ^ a;
 }
+
 fn issue_18246() {
     let a = true;
     let ref_a = &a;
