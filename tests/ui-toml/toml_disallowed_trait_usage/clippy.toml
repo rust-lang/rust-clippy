@@ -1,0 +1,51 @@
+disallowed-trait-usage = [
+    {
+        trait = "std::fmt::Debug",
+        types = [
+            { path = "i32", reason = "Use Display formatting instead" },
+            { path = "std::path::PathBuf", reason = "Use path.display() instead" },
+            # Plain-string form, without a reason:
+            "std::path::Path",
+            # Also matched by `implements = ["std::error::Error"]`, but only linted once:
+            "std::fmt::Error",
+        ],
+        implements = [
+            { path = "std::error::Error", reason = "Use Display for errors" },
+            # A custom local trait, without a reason:
+            "disallowed_trait_usage::MyTrait",
+        ],
+    },
+    # An entry-wide `reason`, on top of the per-type one:
+    {
+        trait = "disallowed_trait_usage::MyTrait",
+        reason = "MyTrait is on its way out",
+        types = [{ path = "disallowed_trait_usage::MyStruct", reason = "Use a different approach" }],
+    },
+    # Traits with generic parameters, matched for any generic arguments.
+    # A type that implements several of them is reported for the first one listed:
+    {
+        trait = "std::clone::Clone",
+        implements = ["std::convert::AsRef", "disallowed_trait_usage::ConstGeneric"],
+    },
+    # An empty `types` selects only the implementors of `implements`:
+    { trait = "std::string::ToString", types = [], implements = ["std::error::Error"] },
+    # Disallowed for every type:
+    { trait = "std::fmt::Pointer", reason = "Addresses are not reproducible" },
+    # …and the plain-string form, without a reason:
+    "disallowed_trait_usage::MyOtherTrait",
+    # A later entry for the same trait is not reported on top of the first one:
+    { trait = "std::fmt::Pointer", types = ["i32"] },
+    # The formatting traits that have no diagnostic item:
+    "std::fmt::Binary",
+    "std::fmt::LowerExp",
+    "std::fmt::LowerHex",
+    "std::fmt::Octal",
+    "std::fmt::UpperExp",
+    "std::fmt::UpperHex",
+    # Uses through `for`, `.await`, operators, and `write!`:
+    { trait = "std::iter::IntoIterator", types = ["std::collections::HashMap"] },
+    { trait = "std::future::IntoFuture", types = ["std::future::Ready"] },
+    { trait = "std::cmp::PartialEq", types = ["std::path::PathBuf", "f32"] },
+    { trait = "std::ops::Index", types = ["std::collections::HashMap"] },
+    { trait = "std::fmt::Write", types = ["std::string::String"] },
+]
