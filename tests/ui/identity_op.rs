@@ -396,7 +396,7 @@ fn issue_18246() {
 fn issue_18245() {
     let a = true;
     let ref_a = &a;
-    // BitAnd true triggers on both sides
+    // BitOr false triggers on both sides
     false | a;
     //~^ identity_op
     a | false;
@@ -408,17 +408,12 @@ fn issue_18245() {
     //~^ identity_op
 }
 
+// Already handled by `nonminimal_bool`
 fn and_or() {
     let a = true;
     let ref_a = &a;
-    // BitAnd true triggers on both sides
     false || a;
-    //~^ identity_op
     a && true;
-    //~^ identity_op
-    // missmatched operands don't trigger
     true || a;
-    // triggers through const expressions and references
     (1 < 0) || *ref_a;
-    //~^ identity_op
 }

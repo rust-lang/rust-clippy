@@ -50,7 +50,7 @@ pub(crate) fn check<'tcx>(
         }
 
         let suggest_identity = |kept_operand: &Expr<'_>| {
-            // we need to know whether a ref is coerced to a value
+            // We need to know whether a ref is coerced to a value
             // if a ref is coerced, then the suggested lint must deref it
             // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
             // we do this by checking the _kind_ of the type of the expression
@@ -72,61 +72,58 @@ pub(crate) fn check<'tcx>(
 
         if is_redundant_op(right_eval(), neutral_op.elmt, cx.tcx, right_ty) {
             suggest_identity(left);
-        } else if matches!(neutral_op.pos, BinOpNeutralPos::Both)
-            && is_redundant_op(left_eval(), neutral_op.elmt, cx.tcx, left_ty)
-        {
+        } else if neutral_op.is_commutative && is_redundant_op(left_eval(), neutral_op.elmt, cx.tcx, left_ty) {
             suggest_identity(right);
         }
     }
 }
 
 #[derive(Clone, Copy)]
-enum NeutralElement {
+enum IdentityElement {
     NoBits,
     OneBit,
     AllBits,
 }
 
-enum BinOpNeutralPos {
-    Both,
-    Right,
-}
-
+/// A flag-like representation of the neutral instances of an operation.
+///
+/// `elmt` is assumed to be the neutral element when the operation is applied to the right side by default. Expanded to
+/// the left side if the operation commutes.
 struct NeutralOperation {
-    pos: BinOpNeutralPos,
-    elmt: NeutralElement,
+    is_commutative: bool,
+    elmt: IdentityElement,
 }
 
 impl NeutralOperation {
     fn of_bin_op(op: BinOpKind) -> Option<Self> {
         Some(match op {
-            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Or => Self {
-                pos: BinOpNeutralPos::Both,
-                elmt: NeutralElement::NoBits,
+            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => Self {
+                is_commutative: true,
+                elmt: IdentityElement::NoBits,
             },
             BinOpKind::Mul => Self {
-                pos: BinOpNeutralPos::Both,
-                elmt: NeutralElement::OneBit,
+                is_commutative: true,
+                elmt: IdentityElement::OneBit,
             },
             BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => Self {
-                pos: BinOpNeutralPos::Right,
-                elmt: NeutralElement::NoBits,
+                is_commutative: false,
+                elmt: IdentityElement::NoBits,
             },
             BinOpKind::Div => Self {
-                pos: BinOpNeutralPos::Right,
-                elmt: NeutralElement::OneBit,
+                is_commutative: false,
+                elmt: IdentityElement::OneBit,
             },
-            BinOpKind::BitAnd | BinOpKind::And => Self {
-                pos: BinOpNeutralPos::Both,
-                elmt: NeutralElement::AllBits,
+            BinOpKind::BitAnd => Self {
+                is_commutative: true,
+                elmt: IdentityElement::AllBits,
             },
             _ => return None,
         })
     }
 }
 
-impl NeutralElement {
-    /// Converts the [`NeutralElement`] to an integer type `int_ty`
+impl IdentityElement {
+    /// Converts the [`NeutralElement`] to an integer type `int_ty`.
     ///
     /// # Panics
     /// Panics if passed a non-integer type.
@@ -141,6 +138,8 @@ impl NeutralElement {
             },
         }
     }
+
+    /// Converts the [`NeutralElement`] to a `bool`.
     fn as_bool(self) -> bool {
         match self {
             Self::OneBit | Self::AllBits => true,
@@ -172,7 +171,7 @@ enum Parens {
 /// to `if b { 1 } else { 2 } + if b { 3 } else { 4 }` where the `if` could be
 /// interpreted as a statement. The same behavior happens for `match`, `loop`,
 /// and blocks.
-/// e.g.  `2 * (0 + { a })` can be reduced to `2 * { a }` without the need for parenthesis,
+/// e.g. `2 * (0 + { a })` can be reduced to `2 * { a }` without the need for parenthesis,
 /// but `1 * ({ a } + 4)` cannot be reduced to `{ a } + 4`, as a block at the start of a line
 /// will be interpreted as a statement instead of an expression.
 ///
@@ -211,7 +210,7 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
                     && let ExprKind::Binary(_, lhs, _) | ExprKind::Cast(lhs, _) | ExprKind::Unary(_, lhs) = expr.kind
                     && lhs.hir_id == prev_id
                 {
-                    // keep going until we find a node that encompasses left of `binary`
+                    // Keep going until we find a node that encompasses left of `binary`
                     prev_id = expr.hir_id;
                     continue;
                 }
@@ -245,10 +244,10 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
     clippy::needless_pass_by_value,
     reason = "small constants should pass by value faster than by reference"
 )]
-fn is_redundant_op(c: Option<Constant>, ne: NeutralElement, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
-    match c {
-        Some(Constant::Bool(b)) => b == ne.as_bool(),
-        Some(Constant::Int(v)) => v == ne.as_int(tcx, ty),
+fn is_redundant_op(constant: Option<Constant>, id: IdentityElement, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+    match constant {
+        Some(Constant::Bool(b)) => b == id.as_bool(),
+        Some(Constant::Int(v)) => v == id.as_int(tcx, ty),
         _ => false,
     }
 }

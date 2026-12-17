@@ -1,6 +1,6 @@
 //@aux-build:proc_macros.rs
 #![warn(clippy::unnecessary_map_or)]
-#![expect(clippy::eq_op, clippy::identity_op, clippy::unnecessary_lazy_evaluations)]
+#![expect(clippy::eq_op, clippy::unnecessary_lazy_evaluations)]
 
 #[clippy::msrv = "1.70.0"]
 #[macro_use]
