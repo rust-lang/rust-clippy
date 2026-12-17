@@ -85,8 +85,8 @@ declare_clippy_lint! {
     /// ```no_run
     /// use std::collections::HashMap;
     /// # let hm: HashMap<u8, u8> = HashMap::new();
-    /// assert!(hm.is_empty(), "assertion `is empty` failed, contents: {hm:?}");
-    /// assert!(!hm.is_empty(), "assertion `is not empty` failed, contents: {hm:?}");
+    /// assert!(hm.is_empty(), "assertion `is empty` failed\n  contents: {hm:?}");
+    /// assert!(!hm.is_empty(), "assertion `is not empty` failed\n  contents: {hm:?}");
     /// ```
     #[clippy::version = "1.99.0"]
     pub ASSERT_IS_EMPTY,
@@ -151,8 +151,7 @@ fn resolve_side_effects<'tcx>(
     let macro_name_span = cx.sess().source_map().span_until_char(assert_span, '!');
     let indent = indent_of(cx, macro_name_span).unwrap_or(0);
     let pad = " ".repeat(indent);
-    let assertion_message = format!("\"assertion `is {empty_prefix}empty` failed, contents: {{map:?}}\"");
-    let condition_string = format!("{receiver_prefix}map.is_empty(), {assertion_message}");
+    let condition_string = format_failure_message(empty_prefix, receiver_prefix, "map");
     let start_span = macro_name_span.shrink_to_lo();
     match macro_name {
         "assert" => Some(vec![
@@ -172,6 +171,13 @@ fn resolve_side_effects<'tcx>(
         },
         _ => None,
     }
+}
+
+/// Generates failure message for `HashMap`
+fn format_failure_message(empty_prefix: &str, receiver_prefix: &str, receiver_name: &str) -> String {
+    let assertion_message =
+        format!("\"assertion `is {empty_prefix}empty` failed\\n  contents: {{{receiver_name}:?}}\"");
+    format!("{receiver_prefix}{receiver_name}.is_empty(), {assertion_message}")
 }
 
 /// Generates suggestions depending on whether the receiver has side effects.
@@ -205,11 +211,9 @@ fn get_suggestion<'tcx>(
             &receiver_snip,
         )
     } else {
-        let assertion_message =
-            format!("\"assertion `is {empty_prefix}empty` failed\n  contents: {{{receiver_snip}:?}}\"");
         Some(vec![(
             condition_span,
-            format!("{receiver_prefix}{receiver_snip}.is_empty(), {assertion_message}"),
+            format_failure_message(empty_prefix, receiver_prefix, &receiver_snip.to_string()),
         )])
     }
 }

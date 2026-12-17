@@ -404,9 +404,8 @@ LL |         assert!(hashmap.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(hashmap.is_empty(), "assertion `is empty` failed
-LL ~   contents: {hashmap:?}");
-   |
+LL |         assert!(hashmap.is_empty(), "assertion `is empty` failed\n  contents: {hashmap:?}");
+   |                                   ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:260:9
@@ -416,9 +415,8 @@ LL |         assert!(!hashmap.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(!hashmap.is_empty(), "assertion `is not empty` failed
-LL ~   contents: {hashmap:?}");
-   |
+LL |         assert!(!hashmap.is_empty(), "assertion `is not empty` failed\n  contents: {hashmap:?}");
+   |                                    ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `debug_assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:262:9
@@ -428,9 +426,8 @@ LL |         debug_assert!(hashmap.is_empty());
    |
 help: add a custom message to `debug_assert!` to show the value on failure
    |
-LL ~         debug_assert!(hashmap.is_empty(), "assertion `is empty` failed
-LL ~   contents: {hashmap:?}");
-   |
+LL |         debug_assert!(hashmap.is_empty(), "assertion `is empty` failed\n  contents: {hashmap:?}");
+   |                                         ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `debug_assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:264:9
@@ -440,9 +437,8 @@ LL |         debug_assert!(!hashmap.is_empty());
    |
 help: add a custom message to `debug_assert!` to show the value on failure
    |
-LL ~         debug_assert!(!hashmap.is_empty(), "assertion `is not empty` failed
-LL ~   contents: {hashmap:?}");
-   |
+LL |         debug_assert!(!hashmap.is_empty(), "assertion `is not empty` failed\n  contents: {hashmap:?}");
+   |                                          ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:267:9
@@ -452,9 +448,8 @@ LL |         assert!(hashmap_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(hashmap_ref.is_empty(), "assertion `is empty` failed
-LL ~   contents: {hashmap_ref:?}");
-   |
+LL |         assert!(hashmap_ref.is_empty(), "assertion `is empty` failed\n  contents: {hashmap_ref:?}");
+   |                                       ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:269:9
@@ -464,9 +459,8 @@ LL |         assert!(!hashmap_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(!hashmap_ref.is_empty(), "assertion `is not empty` failed
-LL ~   contents: {hashmap_ref:?}");
-   |
+LL |         assert!(!hashmap_ref.is_empty(), "assertion `is not empty` failed\n  contents: {hashmap_ref:?}");
+   |                                        ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:273:9
@@ -476,9 +470,8 @@ LL |         assert!(hashmap_double_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(hashmap_double_ref.is_empty(), "assertion `is empty` failed
-LL ~   contents: {hashmap_double_ref:?}");
-   |
+LL |         assert!(hashmap_double_ref.is_empty(), "assertion `is empty` failed\n  contents: {hashmap_double_ref:?}");
+   |                                              +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:275:9
@@ -488,9 +481,8 @@ LL |         assert!(!hashmap_double_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(!hashmap_double_ref.is_empty(), "assertion `is not empty` failed
-LL ~   contents: {hashmap_double_ref:?}");
-   |
+LL |         assert!(!hashmap_double_ref.is_empty(), "assertion `is not empty` failed\n  contents: {hashmap_double_ref:?}");
+   |                                               +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:279:9
@@ -500,9 +492,8 @@ LL |         assert!(hashmap_mut_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(hashmap_mut_ref.is_empty(), "assertion `is empty` failed
-LL ~   contents: {hashmap_mut_ref:?}");
-   |
+LL |         assert!(hashmap_mut_ref.is_empty(), "assertion `is empty` failed\n  contents: {hashmap_mut_ref:?}");
+   |                                           ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:281:9
@@ -512,9 +503,8 @@ LL |         assert!(!hashmap_mut_ref.is_empty());
    |
 help: add a custom message to `assert!` to show the value on failure
    |
-LL ~         assert!(!hashmap_mut_ref.is_empty(), "assertion `is not empty` failed
-LL ~   contents: {hashmap_mut_ref:?}");
-   |
+LL |         assert!(!hashmap_mut_ref.is_empty(), "assertion `is not empty` failed\n  contents: {hashmap_mut_ref:?}");
+   |                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 error: used `assert!` without including the collection in the failure message
   --> tests/ui/assert_is_empty.rs:289:9
@@ -525,7 +515,7 @@ LL |         assert!(create_map().is_empty());
 help: add a custom message to `assert!` to show the value on failure
    |
 LL ~         let map = create_map();
-LL ~         assert!(map.is_empty(), "assertion `is empty` failed, contents: {map:?}");
+LL ~         assert!(map.is_empty(), "assertion `is empty` failed\n  contents: {map:?}");
    |
 
 error: used `assert!` without including the collection in the failure message
@@ -537,7 +527,7 @@ LL |         assert!(!create_map().is_empty());
 help: add a custom message to `assert!` to show the value on failure
    |
 LL ~         let map = create_map();
-LL ~         assert!(!map.is_empty(), "assertion `is not empty` failed, contents: {map:?}");
+LL ~         assert!(!map.is_empty(), "assertion `is not empty` failed\n  contents: {map:?}");
    |
 
 error: used `debug_assert!` without including the collection in the failure message
@@ -551,7 +541,7 @@ help: add a custom message to `debug_assert!` to show the value on failure
 LL ~         #[cfg(debug_assertions)]
 LL +         {
 LL +                 let map = create_map();
-LL ~                 debug_assert!(map.is_empty(), "assertion `is empty` failed, contents: {map:?}");
+LL ~                 debug_assert!(map.is_empty(), "assertion `is empty` failed\n  contents: {map:?}");
 LL ~         };
    |
 
@@ -566,7 +556,7 @@ help: add a custom message to `debug_assert!` to show the value on failure
 LL ~         #[cfg(debug_assertions)]
 LL +         {
 LL +                 let map = create_map();
-LL ~                 debug_assert!(!map.is_empty(), "assertion `is not empty` failed, contents: {map:?}");
+LL ~                 debug_assert!(!map.is_empty(), "assertion `is not empty` failed\n  contents: {map:?}");
 LL ~         };
    |
 
