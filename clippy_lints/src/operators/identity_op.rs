@@ -64,8 +64,8 @@ pub(crate) fn check<'tcx>(
         // Exclude case where the left or right side is associated function call returns a type which is
         // `Self` that is not given explicitly, and the expression is not a let binding's init
         // expression and the let binding has a type annotation, or a function's return value.
-        && (is_expr_used_with_type_annotation(cx, expr)
-            || (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)))
+        && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
+            || is_expr_used_with_type_annotation(cx, expr))
     {
         let suggest_identity = |kept_operand: &Expr<'_>| {
             // We need to know whether a ref is coerced to a value
