@@ -7888,6 +7888,7 @@ Released 2018-09-13
 [`unnecessary_self_imports`]: https://clippy.rust-lang.org/main/index.html#unnecessary_self_imports
 [`unnecessary_semicolon`]: https://clippy.rust-lang.org/main/index.html#unnecessary_semicolon
 [`unnecessary_sort_by`]: https://clippy.rust-lang.org/main/index.html#unnecessary_sort_by
+[`unnecessary_split_off`]: https://clippy.rust-lang.org/main/index.html#unnecessary_split_off
 [`unnecessary_struct_initialization`]: https://clippy.rust-lang.org/main/index.html#unnecessary_struct_initialization
 [`unnecessary_to_owned`]: https://clippy.rust-lang.org/main/index.html#unnecessary_to_owned
 [`unnecessary_trailing_comma`]: https://clippy.rust-lang.org/main/index.html#unnecessary_trailing_comma
