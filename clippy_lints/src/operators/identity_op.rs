@@ -200,6 +200,7 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
     }
 }
 
+// Returns true if the expression evaluates to the identity element for the given boolean operation.
 fn is_redundant_bool_op(cx: &LateContext<'_>, e: &Expr<'_>, op: BinOpKind, ctxt: SyntaxContext) -> bool {
     match ConstEvalCtxt::new(cx).eval_local(e, ctxt).map(Constant::peel_refs) {
         Some(Constant::Bool(false)) => matches!(op, BinOpKind::BitXor),
