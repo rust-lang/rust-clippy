@@ -57,6 +57,7 @@ fn fire() {
     };
 
     // Even if the break is in a weird position.
+    #[expect(clippy::diverging_sub_expression)]
     let v = if let Some(v_some) = g() {
         //~^ manual_let_else
 
