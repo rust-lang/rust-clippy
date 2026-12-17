@@ -307,7 +307,7 @@ LL |     if !S != true {}
    |        ^^^^^^^^^^ help: try: `!!S`
 
 error: this boolean expression can be simplified
-  --> tests/ui/nonminimal_bool.rs:259:13
+  --> tests/ui/nonminimal_bool.rs:260:13
    |
 LL |     let _ = a && !(b && !c);
    |             ^^^^^^^^^^^^^^^
@@ -319,7 +319,7 @@ LL +     let _ = (c || !b) && a;
    |
 
 error: this boolean expression can be simplified
-  --> tests/ui/nonminimal_bool.rs:259:18
+  --> tests/ui/nonminimal_bool.rs:260:18
    |
 LL |     let _ = a && !(b && !c);
    |                  ^^^^^^^^^^
