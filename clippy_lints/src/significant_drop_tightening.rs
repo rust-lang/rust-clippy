@@ -12,8 +12,8 @@ use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
 use rustc_middle::ty::{GenericArgKind, Ty, Unnormalized};
 use rustc_span::symbol::Ident;
 use rustc_span::{DUMMY_SP, Span};
-use std::borrow::Cow;
 use std::collections::hash_map::Entry;
+use std::mem;
 
 declare_clippy_lint! {
     /// ### What it does
@@ -74,7 +74,7 @@ impl<'tcx> LateLintPass<'tcx> for SignificantDropTightening<'tcx> {
     ) {
         self.apas.clear();
         let initial_dummy_stmt = dummy_stmt_expr(body.value);
-        let mut ap = AuxParams::new(&mut self.apas, &initial_dummy_stmt);
+        let mut ap = AuxParams::new(&mut self.apas, initial_dummy_stmt);
         StmtsChecker::new(&mut ap, cx, &mut self.type_cache).visit_body(body);
         for apa in ap.apas.values() {
             if apa.counter <= 1 || !apa.has_expensive_expr_after_last_attr {
@@ -198,15 +198,15 @@ impl<'cx, 'others, 'tcx> AttrChecker<'cx, 'others, 'tcx> {
     }
 }
 
-struct StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx> {
-    ap: &'ap mut AuxParams<'others, 'stmt, 'tcx>,
+struct StmtsChecker<'ap, 'lc, 'others, 'tcx> {
+    ap: &'ap mut AuxParams<'others, 'tcx>,
     cx: &'lc LateContext<'tcx>,
     type_cache: &'others mut FxHashMap<Ty<'tcx>, bool>,
 }
 
-impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx> {
+impl<'ap, 'lc, 'others, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'tcx> {
     fn new(
-        ap: &'ap mut AuxParams<'others, 'stmt, 'tcx>,
+        ap: &'ap mut AuxParams<'others, 'tcx>,
         cx: &'lc LateContext<'tcx>,
         type_cache: &'others mut FxHashMap<Ty<'tcx>, bool>,
     ) -> Self {
@@ -227,14 +227,14 @@ impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx
         if has_expensive_stmt {
             for apa in self.ap.apas.values_mut() {
                 let last_stmt_is_not_dummy = apa.last_stmt_span != DUMMY_SP;
-                let last_stmt_is_not_curr = self.ap.curr_stmt.span != apa.last_stmt_span;
+                let curr_stmt_is_after_last = self.ap.curr_stmt.span.lo() >= apa.last_stmt_span.hi();
                 let block_equals_curr = self.ap.curr_block_hir_id == apa.first_block_hir_id;
                 let block_is_ancestor = self
                     .cx
                     .tcx
                     .hir_parent_iter(self.ap.curr_block_hir_id)
                     .any(|(id, _)| id == apa.first_block_hir_id);
-                if last_stmt_is_not_dummy && last_stmt_is_not_curr && (block_equals_curr || block_is_ancestor) {
+                if last_stmt_is_not_dummy && curr_stmt_is_after_last && (block_equals_curr || block_is_ancestor) {
                     apa.has_expensive_expr_after_last_attr = true;
                 }
             }
@@ -242,23 +242,24 @@ impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx
     }
 }
 
-impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
+impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, 'tcx> {
     fn visit_block(&mut self, block: &'tcx hir::Block<'tcx>) {
         self.ap.curr_block_hir_id = block.hir_id;
         self.ap.curr_block_span = block.span;
         for stmt in block.stmts {
-            self.ap.curr_stmt = Cow::Borrowed(stmt);
+            self.ap.curr_stmt = *stmt;
             self.visit_stmt(stmt);
             self.ap.curr_block_hir_id = block.hir_id;
             self.ap.curr_block_span = block.span;
             self.manage_has_expensive_expr_after_last_attr();
         }
         if let Some(expr) = block.expr {
-            self.ap.curr_stmt = Cow::Owned(dummy_stmt_expr(expr));
+            let prev_ap_curr_stmt = mem::replace(&mut self.ap.curr_stmt, dummy_stmt_expr(expr));
             self.visit_expr(expr);
             self.ap.curr_block_hir_id = block.hir_id;
             self.ap.curr_block_span = block.span;
             self.manage_has_expensive_expr_after_last_attr();
+            self.ap.curr_stmt = prev_ap_curr_stmt;
         }
     }
 
@@ -336,7 +337,7 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
 }
 
 /// Auxiliary parameters used on each block check of an item
-struct AuxParams<'others, 'stmt, 'tcx> {
+struct AuxParams<'others, 'tcx> {
     //// See [AuxParamsAttr].
     apas: &'others mut FxIndexMap<HirId, AuxParamsAttr>,
     /// The current block identifier that is being visited.
@@ -344,16 +345,16 @@ struct AuxParams<'others, 'stmt, 'tcx> {
     /// The current block span that is being visited.
     curr_block_span: Span,
     /// The current statement that is being visited.
-    curr_stmt: Cow<'stmt, hir::Stmt<'tcx>>,
+    curr_stmt: hir::Stmt<'tcx>,
 }
 
-impl<'others, 'stmt, 'tcx> AuxParams<'others, 'stmt, 'tcx> {
-    fn new(apas: &'others mut FxIndexMap<HirId, AuxParamsAttr>, curr_stmt: &'stmt hir::Stmt<'tcx>) -> Self {
+impl<'others, 'tcx> AuxParams<'others, 'tcx> {
+    fn new(apas: &'others mut FxIndexMap<HirId, AuxParamsAttr>, curr_stmt: hir::Stmt<'tcx>) -> Self {
         Self {
             apas,
             curr_block_hir_id: HirId::INVALID,
             curr_block_span: DUMMY_SP,
-            curr_stmt: Cow::Borrowed(curr_stmt),
+            curr_stmt,
         }
     }
 }
@@ -409,7 +410,7 @@ fn dummy_stmt_expr<'any>(expr: &'any hir::Expr<'any>) -> hir::Stmt<'any> {
     hir::Stmt {
         hir_id: HirId::INVALID,
         kind: hir::StmtKind::Expr(expr),
-        span: DUMMY_SP,
+        span: expr.span,
     }
 }
 
