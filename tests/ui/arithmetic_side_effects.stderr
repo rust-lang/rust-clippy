@@ -787,5 +787,17 @@ error: arithmetic operation that can potentially result in unexpected side-effec
 LL |     let _ = Duration::from_secs(86400 * shift(1));
    |                                 ^^^^^^^^^^^^^^^^
 
-error: aborting due to 131 previous errors
+error: arithmetic operation that can potentially result in unexpected side-effects
+  --> tests/ui/arithmetic_side_effects.rs:770:13
+   |
+LL |     let _ = 10u16 / cast(0);
+   |             ^^^^^^^^^^^^^^^
+
+error: arithmetic operation that can potentially result in unexpected side-effects
+  --> tests/ui/arithmetic_side_effects.rs:772:13
+   |
+LL |     let _ = 10u16 / cast(2);
+   |             ^^^^^^^^^^^^^^^
+
+error: aborting due to 133 previous errors
 
