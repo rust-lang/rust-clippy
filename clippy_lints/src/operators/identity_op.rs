@@ -28,12 +28,12 @@ pub(crate) fn check<'tcx>(
     }
 
     let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
-    if !right_ty.is_integral() && !right_ty.is_bool() {
+    if !matches!(right_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool) {
         return;
     }
 
     let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
-    if !(right_ty.is_integral() && left_ty.is_integral() || right_ty.is_bool() && left_ty.is_bool()) {
+    if !matches!(left_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool) {
         return;
     }
 
