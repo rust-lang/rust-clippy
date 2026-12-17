@@ -687,6 +687,7 @@ define_Conf! {
         derivable_impls,
         empty_enums,
         err_expect,
+        error_format_without_sources,
         filter_map_next,
         from_over_into,
         if_then_some_else_none,
