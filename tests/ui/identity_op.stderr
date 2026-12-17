@@ -481,23 +481,5 @@ error: this operation has no effect
 LL |     (1 < 0) | &a;
    |     ^^^^^^^^^^^^ help: consider reducing it to: `a`
 
-error: this operation has no effect
-  --> tests/ui/identity_op.rs:415:5
-   |
-LL |     false || a;
-   |     ^^^^^^^^^^ help: consider reducing it to: `a`
-
-error: this operation has no effect
-  --> tests/ui/identity_op.rs:417:5
-   |
-LL |     a && true;
-   |     ^^^^^^^^^ help: consider reducing it to: `a`
-
-error: this operation has no effect
-  --> tests/ui/identity_op.rs:422:5
-   |
-LL |     (1 < 0) || *ref_a;
-   |     ^^^^^^^^^^^^^^^^^ help: consider reducing it to: `*ref_a`
-
-error: aborting due to 83 previous errors
+error: aborting due to 80 previous errors
 
