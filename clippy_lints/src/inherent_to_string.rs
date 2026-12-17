@@ -129,7 +129,7 @@ fn show_lint(cx: &LateContext<'_>, item: &ImplItem<'_>) {
     let self_type = cx.tcx.fn_sig(item.owner_id).skip_binder().input(0);
     let self_type = self_type.skip_binder().peel_refs();
 
-    if display_fmt_delegates_to_to_string(cx, self_type, item.owner_id.to_def_id()) {
+    if display_fmt_delegates_to_to_string(cx, display_trait_id, self_type, item.owner_id.to_def_id()) {
         return;
     }
 
@@ -161,14 +161,11 @@ fn show_lint(cx: &LateContext<'_>, item: &ImplItem<'_>) {
 /// `to_string` method, in which case the shadowing is deliberate rather than accidental.
 fn display_fmt_delegates_to_to_string<'tcx>(
     cx: &LateContext<'tcx>,
+    display_trait_id: DefId,
     self_type: Ty<'tcx>,
     to_string_def_id: DefId,
 ) -> bool {
-    let Some(display_id) = cx.tcx.get_diagnostic_item(sym::Display) else {
-        return false;
-    };
-
-    cx.tcx.non_blanket_impls_for_ty(display_id, self_type).any(|impl_id| {
+    cx.tcx.non_blanket_impls_for_ty(display_trait_id, self_type).any(|impl_id| {
         if !impl_id.is_local() {
             return false;
         }
@@ -186,27 +183,14 @@ fn display_fmt_delegates_to_to_string<'tcx>(
         let ExprKind::Block(block, _) = body.value.kind else {
             return false;
         };
-        if !block.stmts.is_empty() {
-            return false;
-        }
-        let Some(expr) = block.expr else {
-            return false;
-        };
-        let ExprKind::MethodCall(write_path, _, args, _) = expr.kind else {
-            return false;
-        };
-        if write_path.ident.name.as_str() != "write_str" || args.len() != 1 {
-            return false;
-        }
-        let ExprKind::AddrOf(_, _, inner) = args[0].kind else {
-            return false;
-        };
-        let ExprKind::MethodCall(to_string_path, _, [], _) = inner.kind else {
-            return false;
-        };
-        if to_string_path.ident.name != sym::to_string {
-            return false;
-        }
-        cx.tcx.typeck_body(body.id()).type_dependent_def_id(inner.hir_id) == Some(to_string_def_id)
+        block.stmts.is_empty()
+            && let Some(expr) = block.expr
+            && let ExprKind::MethodCall(write_path, _, [arg], _) = expr.kind
+            && write_path.ident.name == sym::write_str
+            && let ExprKind::AddrOf(_, _, inner) = arg.kind
+            && let ExprKind::MethodCall(to_string_path, _, [], _) = inner.kind
+            && to_string_path.ident.name == sym::to_string
+            && cx.tcx.typeck_body(body.id()).type_dependent_def_id(inner.hir_id)
+                == Some(to_string_def_id)
     })
 }

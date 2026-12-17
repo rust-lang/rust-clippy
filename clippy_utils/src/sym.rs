@@ -661,6 +661,7 @@ generate! {
     wrapping_neg,
     wrapping_offset,
     write,
+    write_str,
     write_unaligned,
     write_volatile,
     writeln,
