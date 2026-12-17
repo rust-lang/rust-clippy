@@ -288,5 +288,56 @@ note: this value is dropped without further use
 LL |         let t = s.clone();
    |                 ^
 
-error: aborting due to 24 previous errors
+error: redundant clone
+  --> tests/ui/redundant_clone.rs:399:24
+   |
+LL |             let _a2 = a.clone();
+   |                        ^^^^^^^^
+   |
+note: cloned value is neither consumed nor mutated
+  --> tests/ui/redundant_clone.rs:399:23
+   |
+LL |             let _a2 = a.clone();
+   |                       ^^^^^^^^^
+help: borrow the original value instead
+   |
+LL -             let _a2 = a.clone();
+LL +             let _a2 = &a;
+   |
+
+error: redundant clone
+  --> tests/ui/redundant_clone.rs:410:23
+   |
+LL |             let a2 = a.clone();
+   |                       ^^^^^^^^
+   |
+note: cloned value is neither consumed nor mutated
+  --> tests/ui/redundant_clone.rs:410:22
+   |
+LL |             let a2 = a.clone();
+   |                      ^^^^^^^^^
+help: borrow the original value instead
+   |
+LL -             let a2 = a.clone();
+LL +             let a2 = &a;
+   |
+
+error: redundant clone
+  --> tests/ui/redundant_clone.rs:420:22
+   |
+LL |             let b = a.to_path_buf();
+   |                      ^^^^^^^^^^^^^^
+   |
+note: cloned value is neither consumed nor mutated
+  --> tests/ui/redundant_clone.rs:420:21
+   |
+LL |             let b = a.to_path_buf();
+   |                     ^^^^^^^^^^^^^^^
+help: borrow the original value instead
+   |
+LL -             let b = a.to_path_buf();
+LL +             let b = &a;
+   |
+
+error: aborting due to 27 previous errors
 
