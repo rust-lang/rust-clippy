@@ -18,37 +18,55 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    if op.is_comparison() {
-        return;
-    }
-    // Remainders need eval_full_int
-    if op == BinOpKind::Rem {
-        check_remainder(cx, left, right, expr.span, left.span);
-        return;
-    }
-
-    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
-    if !matches!(right_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool) {
-        return;
+    /// A flag-like representation of the neutral instances of an operation.
+    ///
+    /// `elmt` is assumed to be the neutral element when the operation is applied to the right side by default. Expanded
+    /// to the left side if the operation commutes.
+    struct NeutralOperation {
+        is_commutative: bool,
+        elmt: IdentityBitRepr,
     }
 
-    let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
-    if !matches!(left_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool) {
-        return;
-    }
+    let neutral_op = match op {
+        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => NeutralOperation {
+            is_commutative: true,
+            elmt: IdentityBitRepr::NoBits,
+        },
+        BinOpKind::Mul => NeutralOperation {
+            is_commutative: true,
+            elmt: IdentityBitRepr::OneBit,
+        },
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => NeutralOperation {
+            is_commutative: false,
+            elmt: IdentityBitRepr::NoBits,
+        },
+        BinOpKind::Div => NeutralOperation {
+            is_commutative: false,
+            elmt: IdentityBitRepr::OneBit,
+        },
+        BinOpKind::BitAnd => NeutralOperation {
+            is_commutative: true,
+            elmt: IdentityBitRepr::AllBits,
+        },
+        BinOpKind::Rem => {
+            check_remainder(cx, left, right, expr.span, left.span);
+            return;
+        },
+        _ => return,
+    };
 
     let ctxt = expr.span.ctxt();
 
-    if let Some(neutral_op) = NeutralOperation::of_bin_op(op) {
+    let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
+    if matches!(right_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool)
+        && let left_ty = cx.typeck_results().expr_ty(left).peel_refs()
+        && matches!(left_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool)
         // Exclude case where the left or right side is associated function call returns a type which is
         // `Self` that is not given explicitly, and the expression is not a let binding's init
         // expression and the let binding has a type annotation, or a function's return value.
-        if (is_assoc_fn_without_type_instance(cx, left) || is_assoc_fn_without_type_instance(cx, right))
-            && !is_expr_used_with_type_annotation(cx, expr)
-        {
-            return;
-        }
-
+        && (is_expr_used_with_type_annotation(cx, expr)
+            || (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)))
+    {
         let suggest_identity = |kept_operand: &Expr<'_>| {
             // We need to know whether a ref is coerced to a value
             // if a ref is coerced, then the suggested lint must deref it
@@ -79,51 +97,14 @@ pub(crate) fn check<'tcx>(
 }
 
 #[derive(Clone, Copy)]
-enum IdentityElement {
+enum IdentityBitRepr {
     NoBits,
     OneBit,
     AllBits,
 }
 
-/// A flag-like representation of the neutral instances of an operation.
-///
-/// `elmt` is assumed to be the neutral element when the operation is applied to the right side by default. Expanded to
-/// the left side if the operation commutes.
-struct NeutralOperation {
-    is_commutative: bool,
-    elmt: IdentityElement,
-}
-
-impl NeutralOperation {
-    fn of_bin_op(op: BinOpKind) -> Option<Self> {
-        Some(match op {
-            BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => Self {
-                is_commutative: true,
-                elmt: IdentityElement::NoBits,
-            },
-            BinOpKind::Mul => Self {
-                is_commutative: true,
-                elmt: IdentityElement::OneBit,
-            },
-            BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => Self {
-                is_commutative: false,
-                elmt: IdentityElement::NoBits,
-            },
-            BinOpKind::Div => Self {
-                is_commutative: false,
-                elmt: IdentityElement::OneBit,
-            },
-            BinOpKind::BitAnd => Self {
-                is_commutative: true,
-                elmt: IdentityElement::AllBits,
-            },
-            _ => return None,
-        })
-    }
-}
-
-impl IdentityElement {
-    /// Converts the [`NeutralElement`] to an integer type `int_ty`.
+impl IdentityBitRepr {
+    /// Converts the [`IdentityBitRepr`] to an integer type `int_ty`.
     ///
     /// # Panics
     /// Panics if passed a non-integer type.
@@ -139,7 +120,7 @@ impl IdentityElement {
         }
     }
 
-    /// Converts the [`NeutralElement`] to a `bool`.
+    /// Converts the [`IdentityBitRepr`] to a `bool`.
     fn as_bool(self) -> bool {
         match self {
             Self::OneBit | Self::AllBits => true,
@@ -244,7 +225,7 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
     clippy::needless_pass_by_value,
     reason = "small constants should pass by value faster than by reference"
 )]
-fn is_redundant_op(constant: Option<Constant>, id: IdentityElement, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+fn is_redundant_op(constant: Option<Constant>, id: IdentityBitRepr, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
     match constant {
         Some(Constant::Bool(b)) => b == id.as_bool(),
         Some(Constant::Int(v)) => v == id.as_int(tcx, ty),
