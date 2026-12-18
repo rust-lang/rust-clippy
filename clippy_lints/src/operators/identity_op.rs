@@ -6,7 +6,7 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::{BinOpKind, Expr, ExprKind, Node, Path, QPath};
 use rustc_lint::LateContext;
-use rustc_middle::ty::{self, Ty, TyCtxt};
+use rustc_middle::ty::{self, Ty};
 use rustc_span::{Span, kw};
 
 use super::IDENTITY_OP;
@@ -18,16 +18,9 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    let (is_commutative, neutral_element) = match op {
-        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::NoBits),
-        BinOpKind::Mul => (true, IdentityBitRepr::OneBit),
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::NoBits),
-        BinOpKind::Div => (false, IdentityBitRepr::OneBit),
-        BinOpKind::BitAnd => (true, IdentityBitRepr::AllBits),
-        BinOpKind::Rem => {
-            check_remainder(cx, left, right, expr.span, left.span);
-            return;
-        },
+    let is_commutative = match op {
+        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Mul | BinOpKind::BitAnd => true,
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub | BinOpKind::Div | BinOpKind::Rem => false,
         _ => return,
     };
 
@@ -47,14 +40,41 @@ pub(crate) fn check<'tcx>(
         // Closure for lazy evaluation
         let left_eval = || ConstEvalCtxt::new(cx).eval_local(left, ctxt).map(Constant::peel_refs);
 
-        // `1 << 0` is a common pattern in bit manipulation code
-        if op == BinOpKind::Shl && right_eval == Some(Constant::Int(0)) && left_eval() == Some(Constant::Int(1)) {
-            return;
-        }
+        let is_redundant = |op: BinOpKind, neutral_candidate: Option<&Constant>, ty: Ty<'_>| -> bool {
+            let Some(candidate) = neutral_candidate else {
+                return false;
+            };
+            match op {
+                BinOpKind::Add => matches!(candidate, Constant::Int(0)),
+                BinOpKind::Mul | BinOpKind::Div => matches!(candidate, Constant::Int(1)),
+                BinOpKind::Shr | BinOpKind::Sub => {
+                    matches!(candidate, Constant::Int(0))
+                },
+                BinOpKind::Shl => {
+                    // `1 << 0` is a common pattern in bit manipulation code.
+                    //
+                    // Because `Shl` is not commutative, we assume here that `neutral_candidate`
+                    // comes from the right side.
+                    matches!(candidate, Constant::Int(0)) && !matches!(left_eval(), Some(Constant::Int(1)))
+                },
+                BinOpKind::BitOr | BinOpKind::BitXor => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
+                BinOpKind::BitAnd => match (candidate, ty.kind()) {
+                    (Constant::Bool(true), _) => true,
+                    (Constant::Int(value), ty::Int(signed)) => *value == unsext(cx.tcx, -1_i128, signed),
+                    (Constant::Int(value), ty::Uint(unsigned)) => *value == clip(cx.tcx, !0, unsigned),
+                    _ => false,
+                },
+                BinOpKind::Rem => {
+                    check_remainder(cx, left, right, expr.span, left.span);
+                    false
+                },
+                _ => false,
+            }
+        };
 
-        let meaningful_side = if neutral_element.eq(right_eval.as_ref(), cx.tcx, right_ty) {
+        let meaningful_side = if is_redundant(op, right_eval.as_ref(), right_ty) {
             left
-        } else if is_commutative && neutral_element.eq(left_eval().as_ref(), cx.tcx, left_ty) {
+        } else if is_commutative && is_redundant(op, left_eval().as_ref(), left_ty) {
             right
         } else {
             return;
@@ -69,35 +89,6 @@ pub(crate) fn check<'tcx>(
         let is_coerced = expr_is_erased_ref(cx, peeled);
         let paren = needs_parenthesis(cx, expr, meaningful_side);
         span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
-    }
-}
-
-#[derive(Clone, Copy)]
-enum IdentityBitRepr {
-    NoBits,
-    OneBit,
-    AllBits,
-}
-
-impl IdentityBitRepr {
-    fn eq(self, constant: Option<&Constant>, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
-        if let Some(constant) = constant {
-            match self {
-                Self::NoBits => *constant == Constant::Bool(false) || *constant == Constant::Int(0),
-                Self::OneBit => *constant == Constant::Bool(true) || *constant == Constant::Int(1),
-                Self::AllBits => {
-                    *constant == Constant::Bool(true)
-                        || *constant
-                            == Constant::Int(match ty.kind() {
-                                ty::Int(ity) => unsext(tcx, -1_i128, ity),
-                                ty::Uint(uty) => clip(tcx, !0, uty),
-                                _ => return false,
-                            })
-                },
-            }
-        } else {
-            false
-        }
     }
 }
 
