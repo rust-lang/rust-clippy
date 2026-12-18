@@ -1,5 +1,5 @@
 error: casting function pointer `foo` to `i8`
-  --> tests/ui/fn_to_numeric_cast_any.rs:24:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:29:13
    |
 LL |     let _ = foo as i8;
    |             ^^^^^^^^^
@@ -12,7 +12,7 @@ LL |     let _ = foo() as i8;
    |                ++
 
 error: casting function pointer `foo` to `i16`
-  --> tests/ui/fn_to_numeric_cast_any.rs:27:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:32:13
    |
 LL |     let _ = foo as i16;
    |             ^^^^^^^^^^
@@ -23,7 +23,7 @@ LL |     let _ = foo() as i16;
    |                ++
 
 error: casting function pointer `foo` to `i32`
-  --> tests/ui/fn_to_numeric_cast_any.rs:30:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:35:13
    |
 LL |     let _ = foo as i32;
    |             ^^^^^^^^^^
@@ -34,7 +34,7 @@ LL |     let _ = foo() as i32;
    |                ++
 
 error: casting function pointer `foo` to `i64`
-  --> tests/ui/fn_to_numeric_cast_any.rs:33:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:38:13
    |
 LL |     let _ = foo as i64;
    |             ^^^^^^^^^^
@@ -45,7 +45,7 @@ LL |     let _ = foo() as i64;
    |                ++
 
 error: casting function pointer `foo` to `i128`
-  --> tests/ui/fn_to_numeric_cast_any.rs:36:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:41:13
    |
 LL |     let _ = foo as i128;
    |             ^^^^^^^^^^^
@@ -56,7 +56,7 @@ LL |     let _ = foo() as i128;
    |                ++
 
 error: casting function pointer `foo` to `isize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:39:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:44:13
    |
 LL |     let _ = foo as isize;
    |             ^^^^^^^^^^^^
@@ -67,7 +67,7 @@ LL |     let _ = foo() as isize;
    |                ++
 
 error: casting function pointer `foo` to `u8`
-  --> tests/ui/fn_to_numeric_cast_any.rs:42:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:47:13
    |
 LL |     let _ = foo as u8;
    |             ^^^^^^^^^
@@ -78,7 +78,7 @@ LL |     let _ = foo() as u8;
    |                ++
 
 error: casting function pointer `foo` to `u16`
-  --> tests/ui/fn_to_numeric_cast_any.rs:45:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:50:13
    |
 LL |     let _ = foo as u16;
    |             ^^^^^^^^^^
@@ -89,7 +89,7 @@ LL |     let _ = foo() as u16;
    |                ++
 
 error: casting function pointer `foo` to `u32`
-  --> tests/ui/fn_to_numeric_cast_any.rs:48:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:53:13
    |
 LL |     let _ = foo as u32;
    |             ^^^^^^^^^^
@@ -100,7 +100,7 @@ LL |     let _ = foo() as u32;
    |                ++
 
 error: casting function pointer `foo` to `u64`
-  --> tests/ui/fn_to_numeric_cast_any.rs:51:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:56:13
    |
 LL |     let _ = foo as u64;
    |             ^^^^^^^^^^
@@ -111,7 +111,7 @@ LL |     let _ = foo() as u64;
    |                ++
 
 error: casting function pointer `foo` to `u128`
-  --> tests/ui/fn_to_numeric_cast_any.rs:54:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:59:13
    |
 LL |     let _ = foo as u128;
    |             ^^^^^^^^^^^
@@ -122,7 +122,7 @@ LL |     let _ = foo() as u128;
    |                ++
 
 error: casting function pointer `foo` to `usize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:57:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:62:13
    |
 LL |     let _ = foo as usize;
    |             ^^^^^^^^^^^^
@@ -133,7 +133,7 @@ LL |     let _ = foo() as usize;
    |                ++
 
 error: casting function pointer `Struct::static_method` to `usize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:62:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:67:13
    |
 LL |     let _ = Struct::static_method as usize;
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -144,7 +144,7 @@ LL |     let _ = Struct::static_method() as usize;
    |                                  ++
 
 error: casting function pointer `f` to `usize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:67:5
+  --> tests/ui/fn_to_numeric_cast_any.rs:72:5
    |
 LL |     f as usize
    |     ^^^^^^^^^^
@@ -155,7 +155,7 @@ LL |     f() as usize
    |      ++
 
 error: casting function pointer `T::static_method` to `usize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:72:5
+  --> tests/ui/fn_to_numeric_cast_any.rs:77:5
    |
 LL |     T::static_method as usize
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -166,7 +166,7 @@ LL |     T::static_method() as usize
    |                     ++
 
 error: casting function pointer `(clos as fn(u32) -> u32)` to `usize`
-  --> tests/ui/fn_to_numeric_cast_any.rs:79:13
+  --> tests/ui/fn_to_numeric_cast_any.rs:84:13
    |
 LL |     let _ = (clos as fn(u32) -> u32) as usize;
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -176,5 +176,112 @@ help: did you mean to invoke the function?
 LL |     let _ = (clos as fn(u32) -> u32)() as usize;
    |                                     ++
 
-error: aborting due to 16 previous errors
+error: casting function pointer `unit` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:177:13
+   |
+LL |     let _ = unit as usize;
+   |             ^^^^^^^^^^^^^
+
+error: casting function pointer `string` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:179:13
+   |
+LL |     let _ = string as usize;
+   |             ^^^^^^^^^^^^^^^
+
+error: casting function pointer `fat_raw_ptr` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:181:13
+   |
+LL |     let _ = fat_raw_ptr as usize;
+   |             ^^^^^^^^^^^^^^^^^^^^
+
+error: casting function pointer `ext_variant_non_exhaustive_c_like_enum` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:183:13
+   |
+LL |     let _ = ext_variant_non_exhaustive_c_like_enum as usize;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: casting function pointer `with_drop` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:185:13
+   |
+LL |     let _ = with_drop as usize;
+   |             ^^^^^^^^^^^^^^^^^^
+
+error: casting function pointer `c_like_adt` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:189:13
+   |
+LL |     let _ = c_like_adt as usize;
+   |             ^^^^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = c_like_adt() as usize;
+   |                       ++
+
+error: casting function pointer `boolean` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:191:13
+   |
+LL |     let _ = boolean as usize;
+   |             ^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = boolean() as usize;
+   |                    ++
+
+error: casting function pointer `ret_char` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:193:13
+   |
+LL |     let _ = ret_char as usize;
+   |             ^^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = ret_char() as usize;
+   |                     ++
+
+error: casting function pointer `float32` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:195:13
+   |
+LL |     let _ = float32 as usize;
+   |             ^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = float32() as usize;
+   |                    ++
+
+error: casting function pointer `float64` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:197:13
+   |
+LL |     let _ = float64 as usize;
+   |             ^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = float64() as usize;
+   |                    ++
+
+error: casting function pointer `raw_ptr` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:199:13
+   |
+LL |     let _ = raw_ptr as usize;
+   |             ^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = raw_ptr() as usize;
+   |                    ++
+
+error: casting function pointer `non_exhaustive_adt` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:201:13
+   |
+LL |     let _ = non_exhaustive_adt as usize;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: did you mean to invoke the function?
+   |
+LL |     let _ = non_exhaustive_adt() as usize;
+   |                               ++
+
+error: aborting due to 28 previous errors
 

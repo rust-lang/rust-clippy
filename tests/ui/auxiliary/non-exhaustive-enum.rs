@@ -27,3 +27,10 @@ pub enum ExtNonExhaustiveVariant {
         field: i32,
     },
 }
+
+#[non_exhaustive]
+pub enum ExtVariantNonExhaustiveClikeEnum {
+    A,
+    #[non_exhaustive]
+    B,
+}
