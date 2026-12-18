@@ -18,6 +18,8 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
+    // Double dutty as a flag for if we check for identity values on the right side and early
+    // returning.
     let is_commutative = match op {
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Mul | BinOpKind::BitAnd => true,
         BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub | BinOpKind::Div | BinOpKind::Rem => false,
@@ -65,8 +67,12 @@ pub(crate) fn check<'tcx>(
                     _ => false,
                 },
                 BinOpKind::Rem => {
-                    check_remainder(cx, left, right, expr.span, left.span);
-                    false
+                    let ecx = ConstEvalCtxt::new(cx);
+                    match (ecx.eval_full_int(left, ctxt), ecx.eval_full_int(right, ctxt)) {
+                        (Some(FullInt::S(lv)), Some(FullInt::S(rv))) => lv.unsigned_abs() < rv.unsigned_abs(),
+                        (Some(FullInt::U(lv)), Some(FullInt::U(rv))) => lv < rv,
+                        _ => false,
+                    }
                 },
                 _ => false,
             }
@@ -86,16 +92,12 @@ pub(crate) fn check<'tcx>(
         // we do this by checking the _kind_ of the type of the expression
         // if it's a ref, we then check whether it is erased, and that's it.
         let peeled = peel_hir_expr_refs(meaningful_side).0;
-        let is_coerced = expr_is_erased_ref(cx, peeled);
+        let is_coerced = match cx.typeck_results().expr_ty(peeled).kind() {
+            ty::Ref(r, ..) => r.is_erased(),
+            _ => false,
+        };
         let paren = needs_parenthesis(cx, expr, meaningful_side);
         span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
-    }
-}
-
-fn expr_is_erased_ref(cx: &LateContext<'_>, expr: &Expr<'_>) -> bool {
-    match cx.typeck_results().expr_ty(expr).kind() {
-        ty::Ref(r, ..) => r.is_erased(),
-        _ => false,
     }
 }
 
@@ -170,18 +172,6 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
         },
     }
     Parens::Needed
-}
-
-fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span: Span, arg: Span) {
-    let ecx = ConstEvalCtxt::new(cx);
-    let ctxt = span.ctxt();
-    if match (ecx.eval_full_int(left, ctxt), ecx.eval_full_int(right, ctxt)) {
-        (Some(FullInt::S(lv)), Some(FullInt::S(rv))) => lv.unsigned_abs() < rv.unsigned_abs(),
-        (Some(FullInt::U(lv)), Some(FullInt::U(rv))) => lv < rv,
-        _ => return,
-    } {
-        span_ineffective_operation(cx, span, arg, Parens::Unneeded, false);
-    }
 }
 
 fn span_ineffective_operation(
