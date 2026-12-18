@@ -421,5 +421,29 @@ error: this operation has no effect
 LL |     let _n: usize = 0usize + &Def::def();
    |                     ^^^^^^^^^^^^^^^^^^^^ help: consider reducing it to: `Def::def()`
 
-error: aborting due to 70 previous errors
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:365:5
+   |
+LL |     a ^ false;
+   |     ^^^^^^^^^ help: consider reducing it to: `a`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:367:5
+   |
+LL |     false ^ a;
+   |     ^^^^^^^^^ help: consider reducing it to: `a`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:369:5
+   |
+LL |     false ^ false;
+   |     ^^^^^^^^^^^^^ help: consider reducing it to: `false`
+
+error: this operation has no effect
+  --> tests/ui/identity_op.rs:373:5
+   |
+LL |     FLAG ^ false;
+   |     ^^^^^^^^^^^^ help: consider reducing it to: `FLAG`
+
+error: aborting due to 74 previous errors
 
