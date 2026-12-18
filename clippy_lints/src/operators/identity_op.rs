@@ -18,36 +18,12 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    /// A flag-like representation of the neutral instances of an operation.
-    ///
-    /// `elmt` is assumed to be the neutral element when the operation is applied to the right side by default. Expanded
-    /// to the left side if the operation commutes.
-    struct NeutralOperation {
-        is_commutative: bool,
-        elmt: IdentityBitRepr,
-    }
-
-    let neutral_op = match op {
-        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => NeutralOperation {
-            is_commutative: true,
-            elmt: IdentityBitRepr::NoBits,
-        },
-        BinOpKind::Mul => NeutralOperation {
-            is_commutative: true,
-            elmt: IdentityBitRepr::OneBit,
-        },
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => NeutralOperation {
-            is_commutative: false,
-            elmt: IdentityBitRepr::NoBits,
-        },
-        BinOpKind::Div => NeutralOperation {
-            is_commutative: false,
-            elmt: IdentityBitRepr::OneBit,
-        },
-        BinOpKind::BitAnd => NeutralOperation {
-            is_commutative: true,
-            elmt: IdentityBitRepr::AllBits,
-        },
+    let (is_commutative, neutral_element) = match op {
+        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::NoBits),
+        BinOpKind::Mul => (true, IdentityBitRepr::OneBit),
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::NoBits),
+        BinOpKind::Div => (false, IdentityBitRepr::OneBit),
+        BinOpKind::BitAnd => (true, IdentityBitRepr::AllBits),
         BinOpKind::Rem => {
             check_remainder(cx, left, right, expr.span, left.span);
             return;
@@ -67,32 +43,32 @@ pub(crate) fn check<'tcx>(
         && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
             || is_expr_used_with_type_annotation(cx, expr))
     {
-        let suggest_identity = |kept_operand: &Expr<'_>| {
-            // We need to know whether a ref is coerced to a value
-            // if a ref is coerced, then the suggested lint must deref it
-            // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
-            // we do this by checking the _kind_ of the type of the expression
-            // if it's a ref, we then check whether it is erased, and that's it.
-            let peeled = peel_hir_expr_refs(kept_operand).0;
-            let is_coerced = expr_is_erased_ref(cx, peeled);
-            let paren = needs_parenthesis(cx, expr, kept_operand);
-            span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
-        };
-
-        // Closures so for lazy evaluation
-        let right_eval = || ConstEvalCtxt::new(cx).eval_local(right, ctxt).map(Constant::peel_refs);
+        let right_eval = ConstEvalCtxt::new(cx).eval_local(right, ctxt).map(Constant::peel_refs);
+        // Closure for lazy evaluation
         let left_eval = || ConstEvalCtxt::new(cx).eval_local(left, ctxt).map(Constant::peel_refs);
 
         // `1 << 0` is a common pattern in bit manipulation code
-        if op == BinOpKind::Shl && right_eval() == Some(Constant::Int(0)) && left_eval() == Some(Constant::Int(1)) {
+        if op == BinOpKind::Shl && right_eval == Some(Constant::Int(0)) && left_eval() == Some(Constant::Int(1)) {
             return;
         }
 
-        if is_redundant_op(right_eval(), neutral_op.elmt, cx.tcx, right_ty) {
-            suggest_identity(left);
-        } else if neutral_op.is_commutative && is_redundant_op(left_eval(), neutral_op.elmt, cx.tcx, left_ty) {
-            suggest_identity(right);
-        }
+        let meaningful_side = if neutral_element.eq(right_eval.as_ref(), cx.tcx, right_ty) {
+            left
+        } else if is_commutative && neutral_element.eq(left_eval().as_ref(), cx.tcx, left_ty) {
+            right
+        } else {
+            return;
+        };
+
+        // We need to know whether a ref is coerced to a value
+        // if a ref is coerced, then the suggested lint must deref it
+        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
+        // we do this by checking the _kind_ of the type of the expression
+        // if it's a ref, we then check whether it is erased, and that's it.
+        let peeled = peel_hir_expr_refs(meaningful_side).0;
+        let is_coerced = expr_is_erased_ref(cx, peeled);
+        let paren = needs_parenthesis(cx, expr, meaningful_side);
+        span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
     }
 }
 
@@ -104,27 +80,23 @@ enum IdentityBitRepr {
 }
 
 impl IdentityBitRepr {
-    /// Converts the [`IdentityBitRepr`] to an integer type `int_ty`.
-    ///
-    /// # Panics
-    /// Panics if passed a non-integer type.
-    fn as_int(self, tcx: TyCtxt<'_>, int_ty: Ty<'_>) -> u128 {
-        match self {
-            Self::NoBits => 0,
-            Self::OneBit => 1,
-            Self::AllBits => match int_ty.kind() {
-                ty::Int(ity) => unsext(tcx, -1_i128, ity),
-                ty::Uint(uty) => clip(tcx, !0, uty),
-                _ => unreachable!(),
-            },
-        }
-    }
-
-    /// Converts the [`IdentityBitRepr`] to a `bool`.
-    fn as_bool(self) -> bool {
-        match self {
-            Self::OneBit | Self::AllBits => true,
-            Self::NoBits => false,
+    fn eq(self, constant: Option<&Constant>, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
+        if let Some(constant) = constant {
+            match self {
+                Self::NoBits => *constant == Constant::Bool(false) || *constant == Constant::Int(0),
+                Self::OneBit => *constant == Constant::Bool(true) || *constant == Constant::Int(1),
+                Self::AllBits => {
+                    *constant == Constant::Bool(true)
+                        || *constant
+                            == Constant::Int(match ty.kind() {
+                                ty::Int(ity) => unsext(tcx, -1_i128, ity),
+                                ty::Uint(uty) => clip(tcx, !0, uty),
+                                _ => return false,
+                            })
+                },
+            }
+        } else {
+            false
         }
     }
 }
@@ -218,18 +190,6 @@ fn check_remainder(cx: &LateContext<'_>, left: &Expr<'_>, right: &Expr<'_>, span
         _ => return,
     } {
         span_ineffective_operation(cx, span, arg, Parens::Unneeded, false);
-    }
-}
-
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "small constants should pass by value faster than by reference"
-)]
-fn is_redundant_op(constant: Option<Constant>, id: IdentityBitRepr, tcx: TyCtxt<'_>, ty: Ty<'_>) -> bool {
-    match constant {
-        Some(Constant::Bool(b)) => b == id.as_bool(),
-        Some(Constant::Int(v)) => v == id.as_int(tcx, ty),
-        _ => false,
     }
 }
 
