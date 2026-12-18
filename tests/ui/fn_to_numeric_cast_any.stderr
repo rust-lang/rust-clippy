@@ -176,5 +176,17 @@ help: did you mean to invoke the function?
 LL |     let _ = (clos as fn(u32) -> u32)() as usize;
    |                                     ++
 
-error: aborting due to 16 previous errors
+error: casting function pointer `unit` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:115:44
+   |
+LL |     assert_eq!(unit as *const u8 as usize, unit as usize);
+   |                                            ^^^^^^^^^^^^^
+
+error: casting function pointer `string` to `usize`
+  --> tests/ui/fn_to_numeric_cast_any.rs:117:46
+   |
+LL |     assert_eq!(string as *const u8 as usize, string as usize);
+   |                                              ^^^^^^^^^^^^^^^
+
+error: aborting due to 18 previous errors
 
