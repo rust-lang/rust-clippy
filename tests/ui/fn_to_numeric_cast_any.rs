@@ -101,4 +101,21 @@ fn cast_closure_to_fn() {
     let _ = id as fn(usize) -> usize;
 }
 
+// https://github.com/rust-lang/rust-clippy/issues/18087
+// Should not provide misleading suggestions when function return value is not a number.
+fn not_return_numeric() {
+    fn unit() {
+        println!("unit");
+    }
+
+    fn string() -> String {
+        String::from("str")
+    }
+
+    assert_eq!(unit as *const u8 as usize, unit as usize);
+    //~^ fn_to_numeric_cast_any
+    assert_eq!(string as *const u8 as usize, string as usize);
+    //~^ fn_to_numeric_cast_any
+}
+
 fn main() {}
