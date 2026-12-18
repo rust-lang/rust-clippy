@@ -178,7 +178,7 @@ fn is_allowed<'tcx>(
 
     let left_ty = cx.typeck_results().expr_ty(left).peel_refs();
     let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
-    let is_allowed_bool_ops = left_ty.is_bool() && right_ty.is_bool();
+    let is_allowed_bool_ops = left_ty.is_bool() && right_ty.is_bool() && matches!(cmp, BinOpKind::BitXor);
     let is_allowed_int_ops = (left_ty.is_integral() && right_ty.is_integral())
         // `1 << 0` is a common pattern in bit manipulation code
         && !(cmp == BinOpKind::Shl
