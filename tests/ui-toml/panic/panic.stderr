@@ -13,5 +13,32 @@ error: `panic_any` should not be present in production code
 LL |     panic_any("should lint")
    |     ^^^^^^^^^^^^^^^^^^^^^^^^
 
-error: aborting due to 2 previous errors
+error: `todo` should not be present in production code
+  --> tests/ui-toml/panic/panic.rs:23:5
+   |
+LL |     todo!();
+   |     ^^^^^^^
+   |
+   = note: `-D clippy::todo` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::todo)]`
+
+error: `unimplemented` should not be present in production code
+  --> tests/ui-toml/panic/panic.rs:26:5
+   |
+LL |     unimplemented!();
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `-D clippy::unimplemented` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::unimplemented)]`
+
+error: usage of the `unreachable!` macro
+  --> tests/ui-toml/panic/panic.rs:29:5
+   |
+LL |     unreachable!();
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `-D clippy::unreachable` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::unreachable)]`
+
+error: aborting due to 5 previous errors
 

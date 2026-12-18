@@ -101,6 +101,29 @@ Whether `expect` should be allowed in test functions or `#[cfg(test)]`
 * [`expect_used`](https://clippy.rust-lang.org/main/index.html#expect_used)
 
 
+## `allow-in-tests`
+Which lints should over-all be allowed in test functions or `#[cfg(test)]`
+
+Available lints:
+- `todo`
+- `unimplemented`
+- `unreachable`
+
+### Example
+
+```toml
+allow-in-tests = ["unimplemented", "unreachable"]
+```
+
+**Default Value:** `[]`
+
+---
+**Affected lints:**
+* [`todo`](https://clippy.rust-lang.org/main/index.html#todo)
+* [`unimplemented`](https://clippy.rust-lang.org/main/index.html#unimplemented)
+* [`unreachable`](https://clippy.rust-lang.org/main/index.html#unreachable)
+
+
 ## `allow-indexing-slicing-in-tests`
 Whether `indexing_slicing` should be allowed in test functions or `#[cfg(test)]`
 

@@ -916,3 +916,12 @@ impl DeserializeOrDefault<()> for TraitImplItemOrder {
         Self::deserialize(dcx, value).unwrap_or_else(|| Self::from_default(default))
     }
 }
+
+conf_enum! {
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    pub AllowInTestsKind {
+        Todo("todo"),
+        Unimplemented("unimplemented"),
+        Unreachable("unreachable"),
+    }
+}
