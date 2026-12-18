@@ -262,7 +262,18 @@ define_Conf! {
     /// Whether `expect` should be allowed in test functions or `#[cfg(test)]`
     #[lints(expect_used)]
     allow_expect_in_tests("allow-expect-in-tests"): bool = false,
-    /// Options should be allowed in test functions or `#[cfg(test)]`
+    /// Which lints should over-all be allowed in test functions or `#[cfg(test)]`
+    ///
+    /// Available lints:
+    /// - `todo`
+    /// - `unimplemented`
+    /// - `unreachable`
+    ///
+    /// ### Example
+    ///
+    /// ```toml
+    /// allow-in-tests = ["unimplemented", "unreachable"]
+    /// ```
     #[lints(todo, unimplemented, unreachable)]
     allow_in_tests("allow-in-tests"): FxHashSet<AllowInTestsKind>,
     /// Whether `indexing_slicing` should be allowed in test functions or `#[cfg(test)]`

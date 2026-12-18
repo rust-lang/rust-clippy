@@ -19,7 +19,7 @@ fn issue_13292() {
     //~^ panic
 }
 
-fn issue_18058() {
+fn prod_code_macros_still_linted() {
     todo!();
     //~^ todo
 
