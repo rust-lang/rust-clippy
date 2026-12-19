@@ -3778,9 +3778,10 @@ declare_clippy_lint! {
     ///
     /// ### Why is this bad?
     /// Typically, using a stable sort consumes more memory and cpu cycles.
-    /// Because values which compare equal are identical, preserving their
-    /// relative order (the guarantee that a stable sort provides) means
-    /// nothing, while the extra costs still apply.
+    /// When equal primitive values are indistinguishable,
+    /// changing their relative order does not affect the result.
+    /// An unstable sort can therefore avoid stability overhead 
+    /// without changing observable behavior.
     ///
     /// ### Known problems
     ///
@@ -3791,6 +3792,10 @@ declare_clippy_lint! {
     ///
     /// For more information and benchmarking results, please refer to the
     /// issue linked above.
+    ///
+    /// Two `&str` values may contain equal content but point to different memory addresses.
+    /// `sort()` preserves their original order, whereas `sort_unstable()` may reorder them,
+    /// affecting programs that rely on their original order or pointer identity.
     ///
     /// ### Example
     /// ```no_run
