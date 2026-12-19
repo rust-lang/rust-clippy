@@ -36,9 +36,8 @@ pub(crate) fn check<'tcx>(
     if matches!(right_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool)
         && let left_ty = cx.typeck_results().expr_ty(left).peel_refs()
         && matches!(left_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool)
-        // Exclude case where the left or right side is associated function call returns a type which is
-        // `Self` that is not given explicitly, and the expression is not a let binding's init
-        // expression and the let binding has a type annotation, or a function's return value.
+        // Exclude case where the left or right side is associated function call whose return type is only determined by
+        // the other side.
         && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
             || is_expr_used_with_type_annotation(cx, expr))
     {
