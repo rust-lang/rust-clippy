@@ -18,6 +18,10 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
+    // The operations in this function are ordered roughly in cheapest to most expensive, this is so we can early return
+    // before the expensive checks when possible. This means operations are matched in two different places. Update with
+    // care.
+
     // Double dutty as a flag for if we check for identity values on the right side and early
     // returning.
     let is_commutative = match op {
