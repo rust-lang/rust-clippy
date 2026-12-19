@@ -3772,8 +3772,8 @@ declare_clippy_lint! {
 
 declare_clippy_lint! {
     /// ### What it does
-    /// When sorting a `Vec`, array, or slice whose elements are integers, 
-    /// booleans, characters, `&str`, `&mut str`, or arrays and tuples made up only of those, 
+    /// When sorting a `Vec`, array, or slice whose elements are integers,
+    /// booleans, characters, `&str`, `&mut str`, or arrays and tuples made up only of those,
     /// it is typically better to use an unstable sort rather than a stable sort.
     ///
     /// ### Why is this bad?
@@ -3797,7 +3797,7 @@ declare_clippy_lint! {
     /// `sort()` preserves their original order, whereas `sort_unstable()` may reorder them,
     /// affecting programs that rely on their original order or pointer identity.
     /// Unstable sorting can reorder equal mutable string references (`&mut str`),
-    /// potentially causing subsequent modifications to affect 
+    /// potentially causing subsequent modifications to affect
     /// a different underlying string than intended.
     ///
     /// ### Example
