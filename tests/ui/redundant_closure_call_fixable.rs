@@ -1,6 +1,6 @@
 #![warn(clippy::redundant_closure_call)]
 #![expect(incomplete_features)]
-#![feature(ergonomic_clones)]
+#![feature(ergonomic_clones, iter_macro, yield_expr)]
 
 async fn something() -> u32 {
     21
@@ -65,6 +65,8 @@ fn issue9956() {
 
     // nested async closures
     let a = (|| || || || async || 1)()()()()();
+    //~^ redundant_closure_call
+    let a = (async || || || || || 1)();
     //~^ redundant_closure_call
     #[expect(clippy::redundant_async_block)]
     let h = async { a.await };
@@ -187,4 +189,28 @@ fn issue_9583() {
     //~^ redundant_closure_call
     (|| { Some( 1 > 2 ) })() == Some(true);
     //~^ redundant_closure_call
+}
+
+// Issue #18068: Should not lint in gen closures.
+fn gen_closures() {
+    let _ = std::iter::iter!(|| {
+        yield 1;
+        yield 2;
+    })();
+
+    let closure_in_gen = std::iter::iter!(|| {
+        yield 1;
+        (|| {})();
+        //~^ redundant_closure_call
+        yield 2;
+    })();
+
+    let gen_in_closure = (|| {
+        std::iter::iter!(|| {
+            yield 1;
+            yield 2;
+        })();
+        1_u8
+    })();
+    //~^^^^^^^ redundant_closure_call
 }
