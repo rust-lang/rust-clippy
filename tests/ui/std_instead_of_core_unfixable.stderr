@@ -42,5 +42,13 @@ LL |         collections::BTreeSet,
    |
    = help: consider importing the item from `alloc`
 
-error: aborting due to 5 previous errors
+error: used import from `std` instead of `core`
+  --> tests/ui/std_instead_of_core_unfixable.rs:28:23
+   |
+LL |     use std::{future::Future, sync::Mutex};
+   |                       ^^^^^^
+   |
+   = help: consider importing the item from `core`
+
+error: aborting due to 6 previous errors
 

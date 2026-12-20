@@ -23,3 +23,8 @@ fn pr16964() {
         ffi::OsString,
     };
 }
+
+fn issue18081() {
+    use std::{future::Future, sync::Mutex};
+    //~^ std_instead_of_core
+}

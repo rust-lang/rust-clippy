@@ -128,8 +128,9 @@ impl StdReexports {
                     .copied()
                     .chain(tree.prefix.segments.iter().copied())
                     .collect();
+                let mut emitted = false;
                 for res in tree.prefix.res.present_items() {
-                    self.check_path_segments(
+                    emitted |= self.check_path_segments(
                         cx,
                         &Path {
                             span: tree.prefix.span,
@@ -138,8 +139,24 @@ impl StdReexports {
                         },
                     );
                 }
+                if !emitted
+                    && let Some((res, ident)) = get_first_segment(&segments)
+                    && let Res::Def(DefKind::Mod, crate_def_id) = res
+                    && crate_def_id.is_crate_root()
+                    && !tree.prefix.span.in_external_macro(cx.sess().source_map())
+                    && !is_from_proc_macro(cx, &ident)
+                {
+                    self.lint_if_finish(cx, ident.span, LintPoint::Conflict);
+                }
             },
-            UseKind::Glob => {},
+            UseKind::Glob => {
+                if let Some((res, ident)) = get_first_segment(prefix)
+                    && let Res::Def(DefKind::Mod, crate_def_id) = res
+                    && crate_def_id.is_crate_root()
+                {
+                    self.lint_if_finish(cx, ident.span, LintPoint::Conflict);
+                }
+            },
             UseKind::Nested { items } => {
                 let segments: Vec<_> = prefix
                     .iter()
@@ -153,7 +170,7 @@ impl StdReexports {
         }
     }
 
-    fn check_path_segments(&mut self, cx: &LateContext<'_>, path: &Path<'_>) {
+    fn check_path_segments(&mut self, cx: &LateContext<'_>, path: &Path<'_>) -> bool {
         if let Res::Def(def_kind, def_id) = path.res
             && !matches!(def_kind, DefKind::Macro(_))
             && let Some((res, ident)) = get_first_segment(path.segments)
@@ -170,13 +187,13 @@ impl StdReexports {
                     sym::alloc => (STD_INSTEAD_OF_ALLOC, "std", "alloc"),
                     _ => {
                         self.lint_if_finish(cx, ident.span, LintPoint::Conflict);
-                        return;
+                        return true;
                     },
                 },
                 sym::alloc if cx.tcx.crate_name(def_id.krate) == sym::core => (ALLOC_INSTEAD_OF_CORE, "alloc", "core"),
                 _ => {
                     self.lint_if_finish(cx, ident.span, LintPoint::Conflict);
-                    return;
+                    return true;
                 },
             };
 
@@ -185,7 +202,7 @@ impl StdReexports {
             // through a legacy re-export, and `core::collections` does not exist.
             if !resolves_in(cx, path, def_kind, def_id, replace_with) {
                 self.lint_if_finish(cx, ident.span, LintPoint::Conflict);
-                return;
+                return true;
             }
 
             self.lint_if_finish(
@@ -193,7 +210,9 @@ impl StdReexports {
                 ident.span,
                 LintPoint::Available(last_segment.ident.span, lint, used_mod, replace_with),
             );
+            return true;
         }
+        false
     }
 }
 
