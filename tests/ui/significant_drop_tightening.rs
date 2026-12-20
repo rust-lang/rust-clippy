@@ -175,3 +175,9 @@ fn issue16343() {
         println!("item {:?}", item);
     }
 }
+
+fn issue18187_last_stmt() {
+    let mutex = Mutex::new(1i32);
+    let lock = mutex.lock().unwrap();
+    println!("{lock:?}");
+}

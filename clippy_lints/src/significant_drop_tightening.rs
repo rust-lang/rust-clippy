@@ -8,7 +8,7 @@ use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::{Visitor, walk_expr};
 use rustc_hir::{self as hir, HirId};
-use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
+use rustc_lint::{LateContext, LateLintPass, LintContext as _, impl_lint_pass};
 use rustc_middle::ty::{GenericArgKind, Ty, Unnormalized};
 use rustc_span::symbol::Ident;
 use rustc_span::{DUMMY_SP, Span};
@@ -244,6 +244,15 @@ impl<'ap, 'lc, 'others, 'stmt, 'tcx> StmtsChecker<'ap, 'lc, 'others, 'stmt, 'tcx
 
 impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
     fn visit_block(&mut self, block: &'tcx hir::Block<'tcx>) {
+        if block.span.in_external_macro(self.cx.sess().source_map()) {
+            for stmt in block.stmts {
+                self.visit_stmt(stmt);
+            }
+            if let Some(expr) = block.expr {
+                self.visit_expr(expr);
+            }
+            return;
+        }
         self.ap.curr_block_hir_id = block.hir_id;
         self.ap.curr_block_span = block.span;
         for stmt in block.stmts {
