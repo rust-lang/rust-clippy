@@ -25,6 +25,7 @@ fn pr16964() {
 }
 
 fn issue18081() {
-    use std::{future::Future, sync::Mutex};
+    use std::future::Future;
+    use std::sync::Mutex;
     //~^ std_instead_of_core
 }
