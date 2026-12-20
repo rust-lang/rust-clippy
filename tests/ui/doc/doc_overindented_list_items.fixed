@@ -26,3 +26,19 @@ fn bar() {}
 //~^ ERROR: doc list item overindented
 /// * second list item
 fn baz() {}
+
+#[rustfmt::skip]
+/// - some text
+#[doc = "   goodbye"]
+fn issue_18033_mixed_ok() {}
+
+#[rustfmt::skip]
+#[doc = " - some text"]
+#[doc = "   goodbye"]
+fn issue_18033_raw_ok() {}
+
+#[rustfmt::skip]
+/// - some text
+#[doc = "   overindented"]
+//~^ ERROR: doc list item overindented
+fn issue_18033_mixed_overindented() {}

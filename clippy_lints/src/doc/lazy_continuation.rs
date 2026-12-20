@@ -11,7 +11,7 @@ fn map_container_to_text(c: &super::Container) -> &'static str {
     match c {
         super::Container::Blockquote => "> ",
         // numbered list can have up to nine digits, plus the dot, plus four spaces on either side
-        super::Container::List(indent) => &"                  "[0..*indent],
+        super::Container::List { indent, .. } => &"                  "[0..*indent],
     }
 }
 
@@ -76,16 +76,29 @@ pub(super) fn check(
 
     // List
     let leading_spaces = doc[cooked_range.clone()].chars().filter(|c| *c == ' ').count();
-    let list_indentation = containers
+    let cooked_list_indentation: usize = containers
         .iter()
         .map(|c| {
-            if let super::Container::List(indent) = c {
+            if let super::Container::List { indent, .. } = c {
                 *indent
             } else {
                 0
             }
         })
         .sum();
+    let item_fragment_indent = containers
+        .iter()
+        .rev()
+        .find_map(|c| {
+            if let super::Container::List { fragment_indent, .. } = c {
+                Some(*fragment_indent)
+            } else {
+                None
+            }
+        })
+        .unwrap_or(0);
+    let cont_fragment_indent = fragments.indent_at(cooked_range.end);
+    let list_indentation = (cooked_list_indentation + item_fragment_indent).saturating_sub(cont_fragment_indent);
 
     if leading_spaces != list_indentation
         && let Some(span) = fragments.span(cx, cooked_range.clone())

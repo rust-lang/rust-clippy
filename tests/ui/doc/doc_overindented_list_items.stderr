@@ -37,5 +37,11 @@ error: doc list item overindented
 LL | ///      this is overindented line too
    |     ^^^^^ help: try using `  ` (2 spaces)
 
-error: aborting due to 6 previous errors
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:42:10
+   |
+LL | #[doc = "     overindented"]
+   |          ^^^^^ help: try using `   ` (3 spaces)
+
+error: aborting due to 7 previous errors
 

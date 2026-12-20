@@ -857,6 +857,18 @@ impl Fragments<'_> {
     fn span(self, cx: &LateContext<'_>, range: Range<usize>) -> Option<Span> {
         source_span_for_markdown_range(cx.tcx, self.doc, &range, self.fragments).map(|(sp, _)| sp)
     }
+
+    fn indent_at(self, offset: usize) -> usize {
+        let mut pos = 0;
+        for fragment in self.fragments {
+            let len = fragment.doc.as_str().len() + 1;
+            if offset < pos + len {
+                return fragment.indent;
+            }
+            pos += len;
+        }
+        0
+    }
 }
 
 #[derive(Copy, Clone, Default)]
@@ -997,7 +1009,7 @@ fn originated_from_include_str_macro(cx: &LateContext<'_>, span: Span) -> bool {
 
 enum Container {
     Blockquote,
-    List(usize),
+    List { indent: usize, fragment_indent: usize },
 }
 
 /// Scan the documentation for code links that are back-to-back with code spans.
@@ -1259,7 +1271,10 @@ fn check_doc<'a, Events: Iterator<Item = (pulldown_cmark::Event<'a>, Range<usize
                     } else {
                         0
                     };
-                    containers.push(Container::List(indent));
+                    containers.push(Container::List {
+                        indent,
+                        fragment_indent: fragments.indent_at(range.start),
+                    });
                 }
                 ticks_unbalanced = false;
                 paragraph_range = range;
