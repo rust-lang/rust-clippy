@@ -259,4 +259,16 @@ fn issue_15807() {
     let _ = copyable_res;
 }
 
+fn issue_18267(input: Option<&str>, res: Result<&str, ()>) {
+    let _ = match input {
+        Some(kind @ ("array<text>" | "array<real>")) => kind,
+        _ => "array",
+    };
+
+    let _ = match res {
+        Ok(kind @ ("a" | "b")) => kind,
+        _ => "default",
+    };
+}
+
 fn main() {}
