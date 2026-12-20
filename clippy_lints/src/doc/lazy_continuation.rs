@@ -15,14 +15,13 @@ fn map_container_to_text(c: &super::Container) -> &'static str {
     }
 }
 
-pub(super) fn check(
+fn check_blockquote(
     cx: &LateContext<'_>,
     doc: &str,
     cooked_range: Range<usize>,
     fragments: &Fragments<'_>,
     containers: &[super::Container],
-) {
-    // Get blockquotes
+) -> bool {
     let ccount = doc[cooked_range.clone()].chars().filter(|c| *c == '>').count();
     let blockquote_level = containers
         .iter()
@@ -66,15 +65,19 @@ pub(super) fn check(
                 diag.help("if this not intended to be a quote at all, escape it with `\\>`");
             },
         );
-        return;
+        return true;
     }
 
-    if ccount != 0 && blockquote_level != 0 {
-        // If this doc is a blockquote, we don't go further.
-        return;
-    }
+    ccount != 0 && blockquote_level != 0
+}
 
-    // List
+fn check_list(
+    cx: &LateContext<'_>,
+    doc: &str,
+    cooked_range: Range<usize>,
+    fragments: &Fragments<'_>,
+    containers: &[super::Container],
+) {
     let leading_spaces = doc[cooked_range.clone()].chars().filter(|c| *c == ' ').count();
     let cooked_list_indentation: usize = containers
         .iter()
@@ -135,5 +138,17 @@ pub(super) fn check(
             sugg,
             Applicability::MaybeIncorrect,
         );
+    }
+}
+
+pub(super) fn check(
+    cx: &LateContext<'_>,
+    doc: &str,
+    cooked_range: Range<usize>,
+    fragments: &Fragments<'_>,
+    containers: &[super::Container],
+) {
+    if !check_blockquote(cx, doc, cooked_range.clone(), fragments, containers) {
+        check_list(cx, doc, cooked_range, fragments, containers);
     }
 }
