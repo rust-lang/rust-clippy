@@ -1,7 +1,9 @@
-use clippy_utils::diagnostics::{span_lint_and_sugg, span_lint_and_then};
+use clippy_utils::diagnostics::span_lint_and_then;
 use itertools::Itertools as _;
-use rustc_errors::Applicability;
+use rustc_ast::token::{CommentKind, DocFragmentKind};
+use rustc_errors::{Applicability, Diag};
 use rustc_lint::LateContext;
+use rustc_resolve::rustdoc::DocFragment;
 use rustc_span::BytePos;
 use std::ops::Range;
 
@@ -11,7 +13,7 @@ fn map_container_to_text(c: &super::Container) -> &'static str {
     match c {
         super::Container::Blockquote => "> ",
         // numbered list can have up to nine digits, plus the dot, plus four spaces on either side
-        super::Container::List(indent) => &"                  "[0..*indent],
+        super::Container::List { indent, start: _ } => &"                  "[0..*indent],
     }
 }
 
@@ -38,7 +40,7 @@ pub(super) fn check(
             span,
             "doc quote line without `>` marker",
             |diag| {
-                let mut doc_start_range = &doc[cooked_range];
+                let mut doc_start_range = &doc[cooked_range.clone()];
                 let mut suggested = String::new();
                 for c in containers {
                     let text = map_container_to_text(c);
@@ -63,6 +65,7 @@ pub(super) fn check(
                     suggested,
                     Applicability::MachineApplicable,
                 );
+                maybe_note_comment_marker_indent(fragments, cooked_range.clone(), containers, diag);
                 diag.help("if this not intended to be a quote at all, escape it with `\\>`");
             },
         );
@@ -79,7 +82,7 @@ pub(super) fn check(
     let list_indentation = containers
         .iter()
         .map(|c| {
-            if let super::Container::List(indent) = c {
+            if let super::Container::List { indent, start: _ } = c {
                 *indent
             } else {
                 0
@@ -105,6 +108,7 @@ pub(super) fn check(
                         std::iter::repeat_n(" ", indent).join(""),
                         Applicability::MaybeIncorrect,
                     );
+                    maybe_note_comment_marker_indent(fragments, cooked_range.clone(), containers, diag);
                     diag.help("if this is supposed to be its own paragraph, add a blank line");
                 },
             );
@@ -113,14 +117,87 @@ pub(super) fn check(
         }
 
         let sugg = std::iter::repeat_n(" ", list_indentation).join("");
-        span_lint_and_sugg(
+        span_lint_and_then(
             cx,
             DOC_OVERINDENTED_LIST_ITEMS,
             span,
             "doc list item overindented",
-            format!("try using `{sugg}` ({list_indentation} spaces)"),
-            sugg,
-            Applicability::MaybeIncorrect,
+            |diag| {
+                diag.span_suggestion_verbose(
+                    span,
+                    format!("try using `{sugg}` ({list_indentation} spaces)"),
+                    sugg,
+                    Applicability::MaybeIncorrect,
+                );
+                maybe_note_comment_marker_indent(fragments, cooked_range.clone(), containers, diag);
+            },
         );
     }
+}
+
+fn maybe_note_comment_marker_indent(
+    fragments: &Fragments<'_>,
+    cooked_range: Range<usize>,
+    containers: &[super::Container],
+    diag: &mut Diag<'_>,
+) {
+    let Some(&super::Container::List {
+        indent: _,
+        start: list_start,
+    }) = containers.first()
+    else {
+        return;
+    };
+    let Range {
+        start: line_start,
+        end: _,
+    } = cooked_range;
+    let Some(line_fragment) = find_fragment(fragments, line_start) else {
+        return;
+    };
+    if line_fragment.indent > 0
+        && let DocFragmentKind::Sugared(comment_kind) = line_fragment.kind
+    {
+        note_comment_marker_indent_inner(line_fragment, comment_kind, diag);
+    } else if let DocFragmentKind::Raw(..) = line_fragment.kind
+        && let Some(list_fragment) = find_fragment(fragments, list_start)
+        && let DocFragmentKind::Sugared(comment_kind) = list_fragment.kind
+        && list_fragment.indent > 0
+    {
+        note_comment_marker_indent_inner(list_fragment, comment_kind, diag);
+    }
+}
+
+fn note_comment_marker_indent_inner(fragment: &DocFragment, comment_kind: CommentKind, diag: &mut Diag<'_>) {
+    let note = if fragment.indent == 1 {
+        "the first space is part of the comment marker, not the list indent".to_owned()
+    } else {
+        format!(
+            "the first {} spaces are part of the comment marker, not the list indent",
+            fragment.indent,
+        )
+    };
+    match comment_kind {
+        CommentKind::Line => {
+            let indent = u32::try_from(fragment.indent).expect("you don't have 2**32 spaces indent");
+            diag.span_note(
+                // point at line marker (three chars) plus its indent
+                fragment.span.with_hi(fragment.span.lo() + BytePos(3 + indent)),
+                note,
+            );
+        },
+        CommentKind::Block => {
+            diag.note(note);
+        },
+    }
+}
+
+fn find_fragment<'a>(fragments: &Fragments<'a>, start: usize) -> Option<&'a DocFragment> {
+    let mut starting_position = 0;
+    fragments.fragments.iter().find(|fragment| {
+        let ending_position = starting_position + fragment.doc.as_str().len();
+        let matched = start >= starting_position && start < ending_position;
+        starting_position = ending_position;
+        matched
+    })
 }

@@ -6,6 +6,13 @@
 //~^ ERROR: doc list item without indentation
 fn one() {}
 
+/**
+ * 1. nest here
+ *    lazy continuation
+ */
+//~^^ ERROR: doc list item without indentation
+fn one_block() {}
+
 /// 1. first line
 ///    lazy list continuations don't make warnings with this lint
 //~^ ERROR: doc list item without indentation
@@ -13,10 +20,26 @@ fn one() {}
 //~^ ERROR: doc list item without indentation
 fn two() {}
 
+/**
+  1. first line
+     lazy list continuations don't make warnings with this lint
+     because they don't have the
+*/
+//~^^^ ERROR: doc list item without indentation
+//~^^^ ERROR: doc list item without indentation
+fn two_block() {}
+
 ///   - nest here
 ///     lazy continuation
 //~^ ERROR: doc list item without indentation
 fn three() {}
+
+/**
+      - nest here
+        lazy continuation
+*/
+//~^^ ERROR: doc list item without indentation
+fn three_block() {}
 
 ///   - first line
 ///     lazy list continuations don't make warnings with this lint
@@ -25,10 +48,26 @@ fn three() {}
 //~^ ERROR: doc list item without indentation
 fn four() {}
 
+/**
+      - first line
+        lazy list continuations don't make warnings with this lint
+        because they don't have the
+*/
+//~^^^ ERROR: doc list item without indentation
+//~^^^ ERROR: doc list item without indentation
+fn four_block() {}
+
 ///   - nest here
 ///     lazy continuation
 //~^ ERROR: doc list item without indentation
 fn five() {}
+
+/**
+      - nest here
+        lazy continuation
+*/
+//~^^ ERROR: doc list item without indentation
+fn five_block() {}
 
 ///   - - first line
 ///       this will warn on the lazy continuation
@@ -37,10 +76,26 @@ fn five() {}
 //~^ ERROR: doc list item without indentation
 fn six() {}
 
+/**
+  - - first line
+      this will warn on the lazy continuation
+      and so should this
+*/
+//~^^^ ERROR: doc list item without indentation
+//~^^^ ERROR: doc list item without indentation
+fn six_block() {}
+
 ///   - - first line
 ///
 ///     this is not a lazy continuation
 fn seven() {}
+
+/**
+  - - first line
+
+    this is not a lazy continuation
+*/
+fn seven_block() {}
 
 #[rustfmt::skip]
 // https://github.com/rust-lang/rust-clippy/pull/12770#issuecomment-2118601768
