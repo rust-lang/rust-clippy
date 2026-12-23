@@ -99,15 +99,9 @@ pub(crate) fn check<'tcx>(
             ty::Ref(r, ..) => r.is_erased(),
             _ => false,
         };
-        let paren = needs_parenthesis(cx, expr, meaningful_side);
-        span_ineffective_operation(cx, expr.span, peeled.span, paren, is_coerced);
+        let needs_paren = needs_parenthesis(cx, expr, meaningful_side);
+        span_ineffective_operation(cx, expr.span, peeled.span, needs_paren, is_coerced);
     }
-}
-
-#[derive(Copy, Clone)]
-enum Parens {
-    Needed,
-    Unneeded,
 }
 
 /// Checks if a binary expression needs parenthesis when reduced to just its
@@ -125,16 +119,12 @@ enum Parens {
 /// will be interpreted as a statement instead of an expression.
 ///
 /// See #8724, #13470
-fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) -> Parens {
+fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) -> bool {
     match child.kind {
         ExprKind::Binary(_, lhs, _) | ExprKind::Cast(lhs, _) => {
-            // For casts and binary expressions, we want to add parenthesis if
-            // the parent HIR node is an expression, or if the parent HIR node
-            // is a Block or Stmt, and the new left hand side would need
-            // parenthesis be treated as a statement rather than an expression.
             if let Some((_, parent)) = cx.tcx.hir_parent_iter(binary.hir_id).next() {
                 match parent {
-                    Node::Expr(_) => return Parens::Needed,
+                    Node::Expr(_) => return true,
                     Node::Block(_) | Node::Stmt(_) => {
                         // ensure we're checking against the leftmost expression of `child`
                         //
@@ -144,13 +134,12 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
                         //     ~~~~~~~ `child`
                         return needs_parenthesis(cx, binary, lhs);
                     },
-                    _ => return Parens::Unneeded,
+                    _ => return false,
                 }
             }
         },
         ExprKind::If(..) | ExprKind::Match(..) | ExprKind::Block(..) | ExprKind::Loop(..) => {
-            // For if, match, block, and loop expressions, we want to add parenthesis if
-            // the closest ancestor node that is not an expression is a block or statement.
+            // Add parenthesis if the closest ancestor node that is not an expression is a block or statement.
             // This would mean that the rustfix suggestion will appear at the start of a line, which causes
             // these expressions to be interpreted as statements if they do not have parenthesis.
             let mut prev_id = binary.hir_id;
@@ -165,23 +154,23 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
                 }
 
                 match parent {
-                    Node::Block(_) | Node::Stmt(_) => return Parens::Needed,
-                    _ => return Parens::Unneeded,
+                    Node::Block(_) | Node::Stmt(_) => return true,
+                    _ => return false,
                 };
             }
         },
         _ => {
-            return Parens::Unneeded;
+            return false;
         },
     }
-    Parens::Needed
+    true
 }
 
 fn span_ineffective_operation(
     cx: &LateContext<'_>,
     span: Span,
     arg: Span,
-    parens: Parens,
+    needs_parens: bool,
     is_ref_coerced_to_val: bool,
 ) {
     let mut applicability = Applicability::MachineApplicable;
@@ -191,9 +180,10 @@ fn span_ineffective_operation(
     } else {
         expr_snippet.into_owned()
     };
-    let suggestion = match parens {
-        Parens::Needed => format!("({expr_snippet})"),
-        Parens::Unneeded => expr_snippet,
+    let suggestion = if needs_parens {
+        format!("({expr_snippet})")
+    } else {
+        expr_snippet
     };
 
     span_lint_and_sugg(
@@ -227,14 +217,14 @@ fn is_expr_used_with_type_annotation<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx E
 ///     }
 /// }
 /// fn test() {
-///     let _ = 0usize + &Default::default();
+///     // Both calls can only have their kind deduced from the lhs.
 ///     let _ = 0usize + &Def::def();
+///     let _ = 0usize + &Default::default();
 /// }
 /// ```
 fn is_assoc_fn_without_type_instance<'tcx>(cx: &LateContext<'tcx>, expr: &Expr<'tcx>) -> bool {
     if let ExprKind::Call(func, _) = peel_hir_expr_refs(expr).0.kind
         && let ExprKind::Path(QPath::Resolved(
-            // If it's not None, don't need to go further.
             None,
             Path {
                 res: Res::Def(DefKind::AssocFn, def_id),
