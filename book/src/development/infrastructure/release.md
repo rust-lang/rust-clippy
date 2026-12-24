@@ -104,17 +104,17 @@ After this, the release should be available on the Clippy [tags page].
 ## Publish `clippy_utils`
 
 The `clippy_utils` crate is published to `crates.io` without any stability
-guarantees. To do this, after the [sync] and the release is done, switch back to
-the `upstream/main` branch and publish `clippy_utils`:
+guarantees. To do this, after the [sync] and the release is done, trigger the
+release from the [GitHub UI][publish-gha]. Press "Run workflow", make sure that
+the `main` branch is selected and then press "Run workflow" again. After a few
+seconds you should see the new release on [crates.io].
+
+[publish-gha]: https://github.com/rust-lang/rust-clippy/actions/workflows/publish.yml
+[crates.io]: https://crates.io/crates/clippy_utils
 
 > [!NOTE]
 > The Rustup PR bumping the nightly and Clippy version **must** be merged
 > before doing this.
-
-```bash
-git switch main && git pull upstream main
-cargo publish --manifest-path clippy_utils/Cargo.toml
-```
 
 [sync]: sync.md
 
