@@ -211,7 +211,7 @@ declare_clippy_lint! {
     /// #[must_use = "computation is expensive"]
     /// fn compute() -> i32 { 42 }
     /// ```
-    #[clippy::version = "1.99.0"]
+    #[clippy::version = "1.101.0"]
     pub MUST_USE_WITHOUT_REASON,
     restriction,
     "`#[must_use]` attribute without a reason"

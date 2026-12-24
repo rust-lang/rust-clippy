@@ -6,11 +6,147 @@ document.
 
 ## Unreleased / Beta / In Rust Nightly
 
-[d818180...main](https://github.com/rust-lang/rust-clippy/compare/d818180...main)
+[b87aca...main](https://github.com/rust-lang/rust-clippy/compare/b87aca...main)
+
+## Rust 1.101
+
+Current beta, to be released 2026-12-24
+
+[View all 44 merged pull requests](https://github.com/rust-lang/rust-clippy/pulls?q=merged%3A2026-09-18T09%3A36%3A51Z..2026-11-17T12%3A51%3A47Z+base%3Amain)
+
+### New Lints
+
+* Added [`ifs_as_logical_ops`] to `pedantic`
+  [#14904](https://github.com/rust-lang/rust-clippy/pull/14904)
+* Added [`bufreader_stdin`] to `pedantic`
+  [#17029](https://github.com/rust-lang/rust-clippy/pull/17029)
+* Added [`unnecessary_box_pin`] to `perf`
+  [#13598](https://github.com/rust-lang/rust-clippy/pull/13598)
+* Added [`deprecated_attributes_without_since`] to `pedantic`
+  [#17609](https://github.com/rust-lang/rust-clippy/pull/17609)
+* Added [`deprecated_attributes_without_note`] to `restriction`
+  [#17609](https://github.com/rust-lang/rust-clippy/pull/17609)
+* Added [`unnecessary_as_slice`] to `complexity`
+  [#16953](https://github.com/rust-lang/rust-clippy/pull/16953)
+* Added [`try_from_instead_of_from_str`] to `style`
+  [#17030](https://github.com/rust-lang/rust-clippy/pull/17030)
+* Added [`must_use_without_reason`] to `restriction`
+  [#16592](https://github.com/rust-lang/rust-clippy/pull/16592)
+* Added [`undocumented_may_panic_call`] to `pedantic`
+  [#15969](https://github.com/rust-lang/rust-clippy/pull/15969)
+
+### Moves and Deprecations
+
+* Renamed [`large_stack_frames`] to [`large_unopt_stack_frames`] and moved it to `suspicious`
+  [#17749](https://github.com/rust-lang/rust-clippy/pull/17749)
+* Temporarily moved [`new_instead_of_clear`] to `nursery`
+  [#18257](https://github.com/rust-lang/rust-clippy/pull/18257)
+
+### Enhancements
+
+* [`empty_enums`] only lint when the MSRV is 1.100.0 or higher
+  [#18249](https://github.com/rust-lang/rust-clippy/pull/18249)
+* [`assert_is_empty`] support `VecDeque` and `BinaryHeap`
+  [#17946](https://github.com/rust-lang/rust-clippy/pull/17946)
+  [#17961](https://github.com/rust-lang/rust-clippy/pull/17961)
+* [`while_let_loop`] lint only wildcard `break` patterns and special cases such as `Option` and `Poll`
+  [#17906](https://github.com/rust-lang/rust-clippy/pull/17906)
+* [`future_not_send`] improve diagnostics with the next trait solver
+  [#17849](https://github.com/rust-lang/rust-clippy/pull/17849)
+* [`redundant_clone`] cover `vec.contains(&str.to_string())`
+  [#17920](https://github.com/rust-lang/rust-clippy/pull/17920)
+* [`unnecessary_lazy_evaluations`] lint `map_or_else` where `map_or` can be used
+  [#17847](https://github.com/rust-lang/rust-clippy/pull/17847)
+* [`from_str_radix_10`] now lints on `NonZero*` types
+  [#17715](https://github.com/rust-lang/rust-clippy/pull/17715)
+* [`panic`], [`todo`], [`unimplemented`], [`unreachable`] lint macros passed as arguments to macros
+  [#17704](https://github.com/rust-lang/rust-clippy/pull/17704)
+* [`unnecessary_self_imports`] support trailing `::self`
+  [#17785](https://github.com/rust-lang/rust-clippy/pull/17785)
+* [`module_name_repetitions`] fix false negatives on grouped `pub use` re-exports
+  [#17848](https://github.com/rust-lang/rust-clippy/pull/17848)
+* [`manual_range_patterns`] lint `char` and byte literals
+  [#17817](https://github.com/rust-lang/rust-clippy/pull/17817)
+* [`items_after_test_module`] lint items with derive macros after a `cfg(test)` block
+  [#17816](https://github.com/rust-lang/rust-clippy/pull/17816)
+* [`needless_borrowed_reference`] lint certain `&mut ref mut` patterns
+  [#17012](https://github.com/rust-lang/rust-clippy/pull/17012)
+* [`while_let_loop`] detect the pattern when the enclosing loop has a label
+  [#17614](https://github.com/rust-lang/rust-clippy/pull/17614)
+* [`match_str_case_mismatch`] handle strings inside or-patterns
+  [#17759](https://github.com/rust-lang/rust-clippy/pull/17759)
+* [`empty_docs`], [`missing_safety_doc`], [`missing_panics_doc`] lint user-provided documentation on
+  proc-macro-expanded code
+  [#17678](https://github.com/rust-lang/rust-clippy/pull/17678)
+* [`uninlined_format_args`] fix false negatives on nested `format_args!` calls
+  [#16885](https://github.com/rust-lang/rust-clippy/pull/16885)
+* [`extend_with_drain`] support `VecDeque` and `BinaryHeap` as well as `Vec`
+  [#16778](https://github.com/rust-lang/rust-clippy/pull/16778)
+
+### False Positive Fixes
+
+* [`absolute_paths`] do not lint paths in nested `use` paths
+  [#18164](https://github.com/rust-lang/rust-clippy/pull/18164)
+* [`duplicated_attributes`] only lint lint-level attributes to avoid overlap with rustc
+  [#17655](https://github.com/rust-lang/rust-clippy/pull/17655)
+* [`assert_is_empty`] do not lint in constant contexts
+  [#17950](https://github.com/rust-lang/rust-clippy/pull/17950)
+* [`manual_inspect`] do not lint when the closure may mutate its argument
+  [#17741](https://github.com/rust-lang/rust-clippy/pull/17741)
+* [`missing_const_for_fn`] do not lint methods in a `const impl`
+  [#17892](https://github.com/rust-lang/rust-clippy/pull/17892)
+* Documentation lints ignore attributes from unknown external macro expansions
+  [#17866](https://github.com/rust-lang/rust-clippy/pull/17866)
+* [`multiple_unsafe_ops_per_block`] do not treat safe writes to union fields as unsafe
+  [#17457](https://github.com/rust-lang/rust-clippy/pull/17457)
+* [`manual_filter`] do not lint when the condition requires `&mut` access
+  [#17810](https://github.com/rust-lang/rust-clippy/pull/17810)
+* [`needless_lifetimes`] fix suggestions for explicit object lifetimes in `where` clauses
+  [#17850](https://github.com/rust-lang/rust-clippy/pull/17850)
+
+### ICE Fixes
+
+* [`needless_collect`], [`double_ended_iterator_last`] add a recursion limit to prevent hangs with
+  recursive associated types
+  [#18086](https://github.com/rust-lang/rust-clippy/pull/18086)
+* [`arbitrary_source_item_ordering`] fix ICE caused by synthetic associated items generated by RPITIT
+  [#17941](https://github.com/rust-lang/rust-clippy/pull/17941)
+* [`wildcard_imports`] fix infinite loop on macro-generated glob imports
+  [#17828](https://github.com/rust-lang/rust-clippy/pull/17828)
+* [`needless_borrows_for_generic_args`] fix infinite loop involving `const_trait_impl`
+  [#17731](https://github.com/rust-lang/rust-clippy/pull/17731)
+
+### Documentation Improvements
+
+* Document that setting `max-struct-bools` to `0` lints on any struct with a boolean field
+  [#18045](https://github.com/rust-lang/rust-clippy/pull/18045)
+* Fix broken documentation links in `CONTRIBUTING.md`
+  [#18067](https://github.com/rust-lang/rust-clippy/pull/18067)
+* [`invalid_regex`] fix the example to use a valid raw string literal
+  [#17928](https://github.com/rust-lang/rust-clippy/pull/17928)
+
+### Performance Improvements
+
+* [`future_not_send`] fix excessive memory use on deeply nested async functions when the lint is only
+  enabled for part of a crate
+  [#17813](https://github.com/rust-lang/rust-clippy/pull/17813)
+* [`unconditional_recursion`] improve performance in crates without a hand-written `Default` impl and
+  in crates with many dependencies
+  [#17835](https://github.com/rust-lang/rust-clippy/pull/17835)
+* [`needless_collect`], [`double_ended_iterator_last`] fix stack overflows on recursive types and
+  improve detection performance
+  [#17807](https://github.com/rust-lang/rust-clippy/pull/17807)
+
+### Others
+
+* Switch Rust/Clippy synchronization to `rustc-josh-sync`
+  [#17739](https://github.com/rust-lang/rust-clippy/pull/17739)
+* Require future PRs to include the last git-subtree sync commit in their history
+  [#18044](https://github.com/rust-lang/rust-clippy/pull/18044)
 
 ## Rust 1.100
 
-Current stable, released 2026-11-12
+Released 2026-11-12
 
 [View all 84 merged pull requests](https://github.com/rust-lang/rust-clippy/pulls?q=merged%3A2026-08-08T06%3A44%3A20Z..2026-09-17T12%3A18%3A40Z+base%3Amaster)
 

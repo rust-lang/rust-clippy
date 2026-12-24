@@ -57,7 +57,7 @@ declare_clippy_lint! {
     ///     "std::fs::File::open",    # Can panic in some configurations
     /// ]
     /// ```
-    #[clippy::version = "1.92.0"]
+    #[clippy::version = "1.101.0"]
     pub UNDOCUMENTED_MAY_PANIC_CALL,
     pedantic,
     "missing `// Panic:` documentation on calls to functions that may panic"

@@ -4305,7 +4305,7 @@ declare_clippy_lint! {
     /// let v = vec![1, 2, 3];
     /// let v_len = v.len();
     /// ```
-    #[clippy::version = "1.97.0"]
+    #[clippy::version = "1.101.0"]
     pub UNNECESSARY_AS_SLICE,
     complexity,
     "using `as_slice()` on a `Vec` when it is not necessary"
