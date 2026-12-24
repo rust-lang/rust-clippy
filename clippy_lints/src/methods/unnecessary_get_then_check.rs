@@ -6,18 +6,9 @@ use clippy_utils::sym;
 use rustc_errors::Applicability;
 use rustc_hir::{Expr, ExprKind};
 use rustc_lint::LateContext;
-use rustc_middle::ty::Ty;
 use rustc_span::Span;
 
 use super::UNNECESSARY_GET_THEN_CHECK;
-
-fn is_a_std_set_type(cx: &LateContext<'_>, ty: Ty<'_>) -> bool {
-    matches!(ty.opt_diag_name(cx), Some(sym::HashSet | sym::BTreeSet))
-}
-
-fn is_a_std_map_type(cx: &LateContext<'_>, ty: Ty<'_>) -> bool {
-    matches!(ty.opt_diag_name(cx), Some(sym::HashMap | sym::BTreeMap))
-}
 
 pub(super) fn check(
     cx: &LateContext<'_>,
@@ -27,19 +18,14 @@ pub(super) fn check(
     arg: &Expr<'_>,
     is_some: bool,
 ) {
-    let caller_ty = cx.typeck_results().expr_ty(get_caller);
-
-    let is_set = is_a_std_set_type(cx, caller_ty);
-    let is_map = is_a_std_map_type(cx, caller_ty);
-
-    if !is_set && !is_map {
-        return;
-    }
-    let ExprKind::MethodCall(path, _, _, get_call_span) = get_call.kind else {
-        return;
-    };
-    let both_calls_span = get_call_span.with_hi(call_span.hi());
-    if let Some(snippet) = both_calls_span.get_text(cx)
+    if let ExprKind::MethodCall(path, _, _, get_call_span) = get_call.kind
+        && let Some(method) = match cx.typeck_results().expr_ty(get_caller).opt_diag_name(cx) {
+            Some(sym::HashSet | sym::BTreeSet) => Some("contains"),
+            Some(sym::HashMap | sym::BTreeMap) => Some("contains_key"),
+            _ => None,
+        }
+        && let both_calls_span = get_call_span.with_hi(call_span.hi())
+        && let Some(snippet) = both_calls_span.get_text(cx)
         && let Some(arg_snippet) = arg.span.get_text(cx)
     {
         let generics_snippet = if let Some(generics) = path.args
@@ -49,11 +35,7 @@ pub(super) fn check(
         } else {
             String::new()
         };
-        let suggestion = if is_set {
-            format!("contains{generics_snippet}({arg_snippet})")
-        } else {
-            format!("contains_key{generics_snippet}({arg_snippet})")
-        };
+        let suggestion = format!("{method}{generics_snippet}({arg_snippet})");
         if is_some {
             span_lint_and_sugg(
                 cx,
