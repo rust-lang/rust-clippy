@@ -58,7 +58,7 @@ pub(super) fn check(
                     diag.span_suggestion(
                         full_span,
                         "replace it with",
-                        format!("{}{caller_snippet}.{suggestion}", if is_some { "" } else { "!" }),
+                        format!("!{caller_snippet}.{suggestion}"),
                         Applicability::MaybeIncorrect,
                     );
                 },
