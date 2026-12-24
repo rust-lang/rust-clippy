@@ -46,7 +46,7 @@ pub(super) fn check(
                 format!("unnecessary use of `{snippet}`"),
                 "replace it with",
                 suggestion,
-                Applicability::MaybeIncorrect,
+                Applicability::MachineApplicable,
             );
         } else if let Some(caller_snippet) = get_caller.span.get_text(cx) {
             let full_span = get_caller.span.with_hi(call_span.hi());
@@ -66,7 +66,7 @@ pub(super) fn check(
                         full_span,
                         "replace it with",
                         sugg.to_string(),
-                        Applicability::MaybeIncorrect,
+                        Applicability::MachineApplicable,
                     );
                 },
             );
