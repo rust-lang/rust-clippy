@@ -69,7 +69,8 @@ pub fn rustc_clippy_commit(rustc_path: String, branch: Branch) {
         "log",
         "-1",
         "--merges",
-        &format!("--grep=\"{PUSH_PR_DESCRIPTION}\""),
+        "--grep",
+        PUSH_PR_DESCRIPTION,
         "FETCH_HEAD",
         "--",
         "src/tools/clippy",
@@ -85,7 +86,8 @@ pub fn rustc_clippy_commit(rustc_path: String, branch: Branch) {
         .trim()
         .rsplit_once('/')
         .expect("no commit hash found")
-        .1;
+        .1
+        .trim_end_matches('.');
 
     println!("{commit}");
 }
