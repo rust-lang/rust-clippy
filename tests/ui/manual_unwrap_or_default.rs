@@ -183,3 +183,13 @@ fn issue_15807() {
     //~^ manual_unwrap_or_default
     let _ = copyable_res;
 }
+
+// The lint must not fire when there is a refutable subpattern inside the `Some` arm.
+fn refutable_subpatterns(input: Option<&str>) -> String {
+    let kind = match input {
+        Some(kind @ ("array<text>" | "array<real>")) => kind,
+        _ => "",
+    };
+
+    kind.to_string()
+}
