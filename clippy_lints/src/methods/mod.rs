@@ -6196,7 +6196,7 @@ fn check_is_some_is_none<'tcx>(
             search_is_some::check(cx, expr, name, is_some, f_recv, arg, recv, span);
         },
         Some((sym::get, f_recv, [arg], _, _)) => {
-            unnecessary_get_then_check::check(cx, call_span, recv, f_recv, arg, is_some);
+            unnecessary_get_then_check::check(cx, expr, call_span, recv, f_recv, arg, is_some);
         },
         Some((sym::first, f_recv, [], _, _)) => {
             unnecessary_first_then_check::check(cx, call_span, recv, f_recv, is_some);

@@ -1,7 +1,8 @@
 use clippy_utils::diagnostics::{span_lint_and_sugg, span_lint_and_then};
 use clippy_utils::res::MaybeDef as _;
 use clippy_utils::source::SpanExt as _;
-use clippy_utils::sym;
+use clippy_utils::sugg::Sugg;
+use clippy_utils::{is_receiver_of_method_call, sym};
 
 use rustc_errors::Applicability;
 use rustc_hir::{Expr, ExprKind};
@@ -12,6 +13,7 @@ use super::UNNECESSARY_GET_THEN_CHECK;
 
 pub(super) fn check(
     cx: &LateContext<'_>,
+    expr: &Expr<'_>,
     call_span: Span,
     get_call: &Expr<'_>,
     get_caller: &Expr<'_>,
@@ -48,6 +50,11 @@ pub(super) fn check(
             );
         } else if let Some(caller_snippet) = get_caller.span.get_text(cx) {
             let full_span = get_caller.span.with_hi(call_span.hi());
+            let mut sugg = !Sugg::NonParen(format!("{caller_snippet}.{suggestion}").into());
+            // `!` binds looser than a method call, so `!a.b().c()` != `(!a.b()).c()`
+            if is_receiver_of_method_call(cx, expr) {
+                sugg = sugg.maybe_paren();
+            }
 
             span_lint_and_then(
                 cx,
@@ -58,7 +65,7 @@ pub(super) fn check(
                     diag.span_suggestion(
                         full_span,
                         "replace it with",
-                        format!("!{caller_snippet}.{suggestion}"),
+                        sugg.to_string(),
                         Applicability::MaybeIncorrect,
                     );
                 },
