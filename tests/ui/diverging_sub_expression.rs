@@ -83,11 +83,11 @@ fn ignore_todo() {
     println!("{x}");
 }
 
-fn tail_call_to_diverging_function() -> ! {
+fn become_diverge() -> ! {
     become diverge();
 }
 
-fn tail_call_with_diverging_argument(_: i32) -> i32 {
+fn become_with_diverging_argument(_: i32) -> i32 {
     become std::convert::identity::<i32>(diverge());
     //~^ diverging_sub_expression
 }

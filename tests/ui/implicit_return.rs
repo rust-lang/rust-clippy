@@ -223,10 +223,6 @@ fn desugared_closure_14446() {
     };
 }
 
-fn identity(x: i32) -> i32 {
-    return x;
-}
-
-fn test_become_in_tail_position(x: i32) -> i32 {
-    become identity(x)
+fn no_return_suggestion(x: i32) -> i32 {
+    become std::convert::identity::<i32>(x)
 }
