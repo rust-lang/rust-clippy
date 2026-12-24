@@ -1,6 +1,7 @@
 use clippy_utils::diagnostics::{span_lint_and_then, span_lint_hir};
 use clippy_utils::get_parent_expr;
 use clippy_utils::sugg::Sugg;
+use clippy_utils::visitors::for_each_expr_without_closures;
 use rustc_errors::Applicability;
 use rustc_hir::intravisit::Visitor;
 use rustc_hir::{
@@ -39,23 +40,13 @@ declare_clippy_lint! {
 
 declare_lint_pass!(RedundantClosureCall => [REDUNDANT_CLOSURE_CALL]);
 
-// Used to find `return` statements or equivalents e.g., `?`
-struct ReturnVisitor;
-
-impl<'tcx> Visitor<'tcx> for ReturnVisitor {
-    type Result = ControlFlow<()>;
-    fn visit_expr(&mut self, ex: &'tcx Expr<'tcx>) -> ControlFlow<()> {
-        if let ExprKind::Ret(_) | ExprKind::Match(.., MatchSource::TryDesugar(_)) = ex.kind {
-            return ControlFlow::Break(());
-        }
-        hir_visit::walk_expr(self, ex)
-    }
-}
-
-/// Checks if the expression contains a return statement of any kind using `ReturnVisitor`.
-fn contains_early_return<'tcx>(expr: &'tcx Expr<'tcx>) -> bool {
-    let mut visitor = ReturnVisitor;
-    visitor.visit_expr(expr).is_break()
+/// Checks if the expression contains a return statement or equivalents e.g., `?`
+fn contains_early_return(expr: &Expr<'_>) -> bool {
+    for_each_expr_without_closures(expr, |e| match e.kind {
+        ExprKind::Ret(_) | ExprKind::Match(.., MatchSource::TryDesugar(_)) => ControlFlow::Break(()),
+        _ => ControlFlow::Continue(()),
+    })
+    .is_some()
 }
 
 /// Tries to find the innermost closure:
