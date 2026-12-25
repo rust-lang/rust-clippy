@@ -82,29 +82,37 @@ fn ignore_todo() {
     println!("{x}");
 }
 
-fn diverging_if_condition(cond: bool) {
-    if cond || diverge() {
+fn if_condition_contains_diverging_expression() {
+    if A.foo() {
         //~^ diverging_sub_expression
-        println!("condition was true");
+        println!("unreachable");
     };
 }
 
-fn diverging_argument_in_if_body_tail(cond: bool) {
-    if cond {
-        std::hint::black_box::<()>(diverge())
+#[allow(clippy::unnecessary_operation)]
+fn diverging_argument_in_block_tail() {
+    {
+        std::hint::black_box::<i32>(A.foo())
         //~^ diverging_sub_expression
     };
 }
 
-fn diverging_argument_in_block_tail_used_as_argument() {
-    std::hint::black_box({ std::hint::black_box::<i32>(diverge()) });
+fn diverging_argument_in_statement() {
+    {
+        std::hint::black_box::<i32>(A.foo());
+        //~^ diverging_sub_expression
+    };
+}
+
+fn block_argument_is_linted_once() {
+    std::hint::black_box::<i32>({ std::hint::black_box::<i32>(A.foo()) });
     //~^ diverging_sub_expression
 }
 
-fn macro_generated_block_tail_is_ignored() {
-    macro_rules! wrap_in_block {
-        ($expr:expr) => {{ $expr }};
-    }
+macro_rules! wrap_in_block {
+    ($value:expr) => {{ $value }};
+}
 
-    wrap_in_block!(std::hint::black_box::<()>(diverge()));
+fn macro_generated_block_tail_is_ignored() {
+    wrap_in_block!(std::hint::black_box::<i32>(A.foo()));
 }
