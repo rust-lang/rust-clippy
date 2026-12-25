@@ -2,40 +2,185 @@ error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:5:5
    |
 LL | ///        overindented line
-   |     ^^^^^^^ help: try using `  ` (2 spaces)
+   |     ^^^^^^^
    |
+note: the first space is part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:5:1
+   |
+LL | ///        overindented line
+   | ^^^^
    = note: `-D clippy::doc-overindented-list-items` implied by `-D warnings`
    = help: to override `-D warnings` add `#[allow(clippy::doc_overindented_list_items)]`
+help: try using `  ` (2 spaces)
+   |
+LL | ///   overindented line
+   |     ++
 
 error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:7:5
    |
 LL | ///      this is overindented line too
-   |     ^^^^^ help: try using `  ` (2 spaces)
+   |     ^^^^^
+   |
+note: the first space is part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:7:1
+   |
+LL | ///      this is overindented line too
+   | ^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | ///   this is overindented line too
+   |     ++
 
 error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:14:7
    |
 LL | ///        overindented line
-   |       ^^^^^ help: try using `  ` (2 spaces)
+   |       ^^^^^
+   |
+note: the first 3 spaces are part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:13:1
+   |
+LL | ///   - first list item
+   | ^^^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | ///     overindented line
+   |       ++
 
 error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:16:7
    |
 LL | ///      this is overindented line too
-   |       ^^^ help: try using `  ` (2 spaces)
+   |       ^^^
+   |
+note: the first 3 spaces are part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:14:1
+   |
+LL | ///        overindented line
+   | ^^^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | ///     this is overindented line too
+   |       ++
 
 error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:23:5
    |
 LL | ///        overindented line
-   |     ^^^^^^^ help: try using `  ` (2 spaces)
+   |     ^^^^^^^
+   |
+note: the first space is part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:23:1
+   |
+LL | ///        overindented line
+   | ^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | ///   overindented line
+   |     ++
 
 error: doc list item overindented
   --> tests/ui/doc/doc_overindented_list_items.rs:25:5
    |
 LL | ///      this is overindented line too
-   |     ^^^^^ help: try using `  ` (2 spaces)
+   |     ^^^^^
+   |
+note: the first space is part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:25:1
+   |
+LL | ///      this is overindented line too
+   | ^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | ///   this is overindented line too
+   |     ++
 
-error: aborting due to 6 previous errors
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:33:5
+   |
+LL |   *        overindented line
+   |     ^^^^^^^
+   |
+   = note: the first space is part of the comment marker, not the list indent
+help: try using `  ` (2 spaces)
+   |
+LL |   *   overindented line
+   |     ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:34:5
+   |
+LL |   *      this is overindented line too
+   |     ^^^^^
+   |
+   = note: the first space is part of the comment marker, not the list indent
+help: try using `  ` (2 spaces)
+   |
+LL |   *   this is overindented line too
+   |     ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:44:3
+   |
+LL |        overindented line
+   |   ^^^^^
+   |
+   = note: the first 2 spaces are part of the comment marker, not the list indent
+help: try using `  ` (2 spaces)
+   |
+LL |     overindented line
+   |   ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:45:3
+   |
+LL |      this is overindented line too
+   |   ^^^
+   |
+   = note: the first 2 spaces are part of the comment marker, not the list indent
+help: try using `  ` (2 spaces)
+   |
+LL |     this is overindented line too
+   |   ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:55:1
+   |
+LL |        overindented line
+   | ^^^^^^^
+   |
+help: try using `  ` (2 spaces)
+   |
+LL |   overindented line
+   | ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:56:1
+   |
+LL |      this is overindented line too
+   | ^^^^^
+   |
+help: try using `  ` (2 spaces)
+   |
+LL |   this is overindented line too
+   | ++
+
+error: doc list item overindented
+  --> tests/ui/doc/doc_overindented_list_items.rs:64:10
+   |
+LL | #[doc = "   goodbye"]
+   |          ^^^
+   |
+note: the first space is part of the comment marker, not the list indent
+  --> tests/ui/doc/doc_overindented_list_items.rs:63:1
+   |
+LL | /// - some text
+   | ^^^^
+help: try using `  ` (2 spaces)
+   |
+LL | #[doc = "  goodbye"]
+   |          ++
+
+error: aborting due to 13 previous errors
 

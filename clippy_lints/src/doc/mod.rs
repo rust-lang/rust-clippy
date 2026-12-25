@@ -997,7 +997,7 @@ fn originated_from_include_str_macro(cx: &LateContext<'_>, span: Span) -> bool {
 
 enum Container {
     Blockquote,
-    List(usize),
+    List { indent: usize, start: usize },
 }
 
 /// Scan the documentation for code links that are back-to-back with code spans.
@@ -1259,7 +1259,7 @@ fn check_doc<'a, Events: Iterator<Item = (pulldown_cmark::Event<'a>, Range<usize
                     } else {
                         0
                     };
-                    containers.push(Container::List(indent));
+                    containers.push(Container::List { indent, start: range.start });
                 }
                 ticks_unbalanced = false;
                 paragraph_range = range;
