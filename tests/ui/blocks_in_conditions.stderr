@@ -26,7 +26,7 @@ LL |     if { true } { 6 } else { 10 }
    |        ^^^^^^^^ help: remove the braces: `true`
 
 error: omit braces around single expression condition
-  --> tests/ui/blocks_in_conditions.rs:136:15
+  --> tests/ui/blocks_in_conditions.rs:137:15
    |
 LL |         match { Foo.foo() } {
    |               ^^^^^^^^^^^^^ help: remove the braces: `Foo.foo()`

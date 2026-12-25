@@ -67,5 +67,29 @@ error: sub-expression diverges
 LL |             _ => true || break,
    |                          ^^^^^
 
-error: aborting due to 11 previous errors
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:86:8
+   |
+LL |     if A.foo() {
+   |        ^^^^^^^
+
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:95:37
+   |
+LL |         std::hint::black_box::<i32>(A.foo())
+   |                                     ^^^^^^^
+
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:102:37
+   |
+LL |         std::hint::black_box::<i32>(A.foo());
+   |                                     ^^^^^^^
+
+error: sub-expression diverges
+  --> tests/ui/diverging_sub_expression.rs:108:63
+   |
+LL |     std::hint::black_box::<i32>({ std::hint::black_box::<i32>(A.foo()) });
+   |                                                               ^^^^^^^
+
+error: aborting due to 15 previous errors
 

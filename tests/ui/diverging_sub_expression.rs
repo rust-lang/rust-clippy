@@ -81,3 +81,38 @@ fn ignore_todo() {
     let x: u32 = todo!();
     println!("{x}");
 }
+
+fn if_condition_contains_diverging_expression() {
+    if A.foo() {
+        //~^ diverging_sub_expression
+        println!("unreachable");
+    };
+}
+
+#[allow(clippy::unnecessary_operation)]
+fn diverging_argument_in_block_tail() {
+    {
+        std::hint::black_box::<i32>(A.foo())
+        //~^ diverging_sub_expression
+    };
+}
+
+fn diverging_argument_in_statement() {
+    {
+        std::hint::black_box::<i32>(A.foo());
+        //~^ diverging_sub_expression
+    };
+}
+
+fn block_argument_is_linted_once() {
+    std::hint::black_box::<i32>({ std::hint::black_box::<i32>(A.foo()) });
+    //~^ diverging_sub_expression
+}
+
+macro_rules! wrap_in_block {
+    ($value:expr) => {{ $value }};
+}
+
+fn macro_generated_block_tail_is_ignored() {
+    wrap_in_block!(std::hint::black_box::<i32>(A.foo()));
+}
