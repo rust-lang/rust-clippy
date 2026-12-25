@@ -3772,15 +3772,16 @@ declare_clippy_lint! {
 
 declare_clippy_lint! {
     /// ### What it does
-    /// When sorting primitive values (integers, bools, chars, as well
-    /// as arrays, slices, and tuples of such items), it is typically better to
-    /// use an unstable sort than a stable sort.
+    /// When sorting a `Vec`, array, or slice whose elements are integers,
+    /// booleans, characters, `&str`, `&mut str`, or arrays and tuples made up only of those,
+    /// it is typically better to use an unstable sort rather than a stable sort.
     ///
     /// ### Why is this bad?
     /// Typically, using a stable sort consumes more memory and cpu cycles.
-    /// Because values which compare equal are identical, preserving their
-    /// relative order (the guarantee that a stable sort provides) means
-    /// nothing, while the extra costs still apply.
+    /// When equal primitive values are indistinguishable,
+    /// changing their relative order does not affect the result.
+    /// An unstable sort can therefore avoid stability overhead
+    /// without changing observable behavior.
     ///
     /// ### Known problems
     ///
@@ -3791,6 +3792,13 @@ declare_clippy_lint! {
     ///
     /// For more information and benchmarking results, please refer to the
     /// issue linked above.
+    ///
+    /// Two `&str` values may contain equal content but point to different memory addresses.
+    /// `sort()` preserves their original order, whereas `sort_unstable()` may reorder them,
+    /// affecting programs that rely on their original order or pointer identity.
+    /// Unstable sorting can reorder equal mutable string references (`&mut str`),
+    /// potentially causing subsequent modifications to affect
+    /// a different underlying string than intended.
     ///
     /// ### Example
     /// ```no_run
