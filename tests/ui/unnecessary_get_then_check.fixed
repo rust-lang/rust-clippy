@@ -34,3 +34,8 @@ fn main() {
     let _ = !s.contains::<str>("a");
     //~^ unnecessary_get_then_check
 }
+
+fn method_forces_paren(s: HashSet<String>) {
+    let _ = (!s.contains("a")).then_some(1);
+    //~^ unnecessary_get_then_check
+}

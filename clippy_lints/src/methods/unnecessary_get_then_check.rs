@@ -1,45 +1,33 @@
 use clippy_utils::diagnostics::{span_lint_and_sugg, span_lint_and_then};
 use clippy_utils::res::MaybeDef as _;
 use clippy_utils::source::SpanExt as _;
-use clippy_utils::sym;
+use clippy_utils::sugg::Sugg;
+use clippy_utils::{is_receiver_of_method_call, sym};
 
 use rustc_errors::Applicability;
 use rustc_hir::{Expr, ExprKind};
 use rustc_lint::LateContext;
-use rustc_middle::ty::Ty;
 use rustc_span::Span;
 
 use super::UNNECESSARY_GET_THEN_CHECK;
 
-fn is_a_std_set_type(cx: &LateContext<'_>, ty: Ty<'_>) -> bool {
-    matches!(ty.opt_diag_name(cx), Some(sym::HashSet | sym::BTreeSet))
-}
-
-fn is_a_std_map_type(cx: &LateContext<'_>, ty: Ty<'_>) -> bool {
-    matches!(ty.opt_diag_name(cx), Some(sym::HashMap | sym::BTreeMap))
-}
-
 pub(super) fn check(
     cx: &LateContext<'_>,
+    expr: &Expr<'_>,
     call_span: Span,
     get_call: &Expr<'_>,
     get_caller: &Expr<'_>,
     arg: &Expr<'_>,
     is_some: bool,
 ) {
-    let caller_ty = cx.typeck_results().expr_ty(get_caller);
-
-    let is_set = is_a_std_set_type(cx, caller_ty);
-    let is_map = is_a_std_map_type(cx, caller_ty);
-
-    if !is_set && !is_map {
-        return;
-    }
-    let ExprKind::MethodCall(path, _, _, get_call_span) = get_call.kind else {
-        return;
-    };
-    let both_calls_span = get_call_span.with_hi(call_span.hi());
-    if let Some(snippet) = both_calls_span.get_text(cx)
+    if let ExprKind::MethodCall(path, _, _, get_call_span) = get_call.kind
+        && let Some(method) = match cx.typeck_results().expr_ty(get_caller).opt_diag_name(cx) {
+            Some(sym::HashSet | sym::BTreeSet) => Some("contains"),
+            Some(sym::HashMap | sym::BTreeMap) => Some("contains_key"),
+            _ => None,
+        }
+        && let both_calls_span = get_call_span.with_hi(call_span.hi())
+        && let Some(snippet) = both_calls_span.get_text(cx)
         && let Some(arg_snippet) = arg.span.get_text(cx)
     {
         let generics_snippet = if let Some(generics) = path.args
@@ -49,11 +37,7 @@ pub(super) fn check(
         } else {
             String::new()
         };
-        let suggestion = if is_set {
-            format!("contains{generics_snippet}({arg_snippet})")
-        } else {
-            format!("contains_key{generics_snippet}({arg_snippet})")
-        };
+        let suggestion = format!("{method}{generics_snippet}({arg_snippet})");
         if is_some {
             span_lint_and_sugg(
                 cx,
@@ -62,10 +46,15 @@ pub(super) fn check(
                 format!("unnecessary use of `{snippet}`"),
                 "replace it with",
                 suggestion,
-                Applicability::MaybeIncorrect,
+                Applicability::MachineApplicable,
             );
         } else if let Some(caller_snippet) = get_caller.span.get_text(cx) {
             let full_span = get_caller.span.with_hi(call_span.hi());
+            let mut sugg = !Sugg::NonParen(format!("{caller_snippet}.{suggestion}").into());
+            // `!` binds looser than a method call, so `!a.b().c()` != `(!a.b()).c()`
+            if is_receiver_of_method_call(cx, expr) {
+                sugg = sugg.maybe_paren();
+            }
 
             span_lint_and_then(
                 cx,
@@ -76,8 +65,8 @@ pub(super) fn check(
                     diag.span_suggestion(
                         full_span,
                         "replace it with",
-                        format!("{}{caller_snippet}.{suggestion}", if is_some { "" } else { "!" }),
-                        Applicability::MaybeIncorrect,
+                        sugg.to_string(),
+                        Applicability::MachineApplicable,
                     );
                 },
             );
