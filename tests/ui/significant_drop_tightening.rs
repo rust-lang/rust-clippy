@@ -175,3 +175,63 @@ fn issue16343() {
         println!("item {:?}", item);
     }
 }
+
+#[clippy::has_significant_drop]
+struct Resource;
+
+impl Resource {
+    fn is_ready(&self) -> bool {
+        true
+    }
+
+    fn finish(self) -> bool {
+        true
+    }
+
+    fn into_resource(self) -> Self {
+        self
+    }
+}
+
+impl Drop for Resource {
+    fn drop(&mut self) {}
+}
+
+fn consuming_method_in_let_initializer() {
+    let resource = Resource;
+    let _ = resource.is_ready();
+    let ready = resource.finish();
+
+    do_heavy_computation_that_takes_time(ready);
+}
+
+fn consuming_method_returning_significant_drop() {
+    let resource = Resource;
+    let _ = resource.is_ready();
+    resource.into_resource();
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn borrowing_method_in_let_initializer() {
+    let resource = Resource;
+    //~^ significant_drop_tightening
+    let _ = resource.is_ready();
+    let ready = resource.is_ready();
+
+    do_heavy_computation_that_takes_time(ready);
+}
+
+fn explicit_drop_after_intervening_work() {
+    let resource = Resource;
+    resource.is_ready();
+    do_heavy_computation_that_takes_time(());
+    drop(resource);
+}
+
+fn consuming_method_after_intervening_work() {
+    let resource = Resource;
+    resource.is_ready();
+    do_heavy_computation_that_takes_time(());
+    resource.finish();
+}
