@@ -522,6 +522,7 @@ pub static LINTS: &[&::declare_clippy_lint::LintInfo] = &[
     crate::methods::UNNECESSARY_OPTION_MAP_OR_ELSE_INFO,
     crate::methods::UNNECESSARY_RESULT_MAP_OR_ELSE_INFO,
     crate::methods::UNNECESSARY_SORT_BY_INFO,
+    crate::methods::UNNECESSARY_SPLIT_OFF_INFO,
     crate::methods::UNNECESSARY_TO_OWNED_INFO,
     crate::methods::UNNECESSARY_UNWRAP_UNCHECKED_INFO,
     crate::methods::UNWRAP_OR_DEFAULT_INFO,
