@@ -1,0 +1,52 @@
+error: constructing a `Duration` using a smaller unit when a larger unit would be more readable
+  --> tests/ui-toml/duration_suboptimal_units/duration_suboptimal_units.rs:6:5
+   |
+LL |     Duration::from_secs(60),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `-D clippy::duration-suboptimal-units` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::duration_suboptimal_units)]`
+help: try using `Duration::from_mins`
+   |
+LL -     Duration::from_secs(60),
+LL +     Duration::from_mins(1),
+   |
+
+error: constructing a `Duration` using a smaller unit when a larger unit would be more readable
+  --> tests/ui-toml/duration_suboptimal_units/duration_suboptimal_units.rs:8:5
+   |
+LL |     Duration::from_secs(60 * 2),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try using `Duration::from_mins`
+   |
+LL -     Duration::from_secs(60 * 2),
+LL +     Duration::from_mins(2),
+   |
+
+error: constructing a `Duration` using a smaller unit when a larger unit would be more readable
+  --> tests/ui-toml/duration_suboptimal_units/duration_suboptimal_units.rs:10:5
+   |
+LL |     Duration::from_secs(60 * 3),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try using `Duration::from_mins`
+   |
+LL -     Duration::from_secs(60 * 3),
+LL +     Duration::from_mins(3),
+   |
+
+error: constructing a `Duration` using a smaller unit when a larger unit would be more readable
+  --> tests/ui-toml/duration_suboptimal_units/duration_suboptimal_units.rs:17:13
+   |
+LL |     let _ = Duration::from_secs(60);
+   |             ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try using `Duration::from_mins`
+   |
+LL -     let _ = Duration::from_secs(60);
+LL +     let _ = Duration::from_mins(1);
+   |
+
+error: aborting due to 4 previous errors
+
