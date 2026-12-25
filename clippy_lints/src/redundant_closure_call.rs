@@ -59,18 +59,6 @@ fn contains_early_return<'tcx>(expr: &'tcx hir::Expr<'tcx>) -> bool {
     visitor.visit_expr(expr).is_break()
 }
 
-/// Matches the inner closure of an async closure like `async || { 42 }`.
-const DESUGARED_ASYNC_CLOSURE_KIND: ClosureKind = ClosureKind::Coroutine(CoroutineKind::Desugared(
-    CoroutineDesugaring::Async,
-    CoroutineSource::Closure,
-));
-
-/// Matches the inner closure of a closure returning an async block like `|| async { 42 }`.
-const DESUGARED_ASYNC_BLOCK_CLOSURE_KIND: ClosureKind = ClosureKind::Coroutine(CoroutineKind::Desugared(
-    CoroutineDesugaring::Async,
-    CoroutineSource::Block,
-));
-
 /// Tries to find the innermost closure:
 /// ```rust,ignore
 /// (|| || || || 42)()()()()
@@ -102,13 +90,43 @@ fn find_innermost_closure<'tcx>(
         let mut capture_clause = closure.capture_clause;
 
         if let ExprKind::Closure(inner_closure) = body.value.kind {
-            if matches!(inner_closure.kind, DESUGARED_ASYNC_CLOSURE_KIND) {
-                asyncness = ty::Asyncness::Yes;
-                unwrapped_body_value = cx.tcx.hir_body(inner_closure.body).value;
-            } else if matches!(inner_closure.kind, DESUGARED_ASYNC_BLOCK_CLOSURE_KIND) {
-                asyncness = ty::Asyncness::Yes;
-                capture_clause = inner_closure.capture_clause;
-                unwrapped_body_value = cx.tcx.hir_body(inner_closure.body).value;
+            match inner_closure.kind {
+                ClosureKind::Closure => {},
+
+                // Matches the inner closure of an async closure like `async || { 42 }`.
+                ClosureKind::Coroutine(CoroutineKind::Desugared(
+                    CoroutineDesugaring::Async,
+                    CoroutineSource::Closure,
+                ))
+                | ClosureKind::CoroutineClosure(CoroutineDesugaring::Async) => {
+                    asyncness = ty::Asyncness::Yes;
+                    unwrapped_body_value = cx.tcx.hir_body(inner_closure.body).value;
+                },
+
+                // Matches the inner closure of a closure returning an async block like `|| async { 42 }`.
+                ClosureKind::Coroutine(CoroutineKind::Desugared(
+                    CoroutineDesugaring::Async,
+                    CoroutineSource::Block,
+                )) => {
+                    asyncness = ty::Asyncness::Yes;
+                    capture_clause = inner_closure.capture_clause;
+                    unwrapped_body_value = cx.tcx.hir_body(inner_closure.body).value;
+                },
+
+                ClosureKind::Coroutine(CoroutineKind::Desugared(CoroutineDesugaring::Async, CoroutineSource::Fn)) => {
+                    // Desugared body of an `async fn`. This shouldn't be reachable,
+                    // as you can't inline-define-then-call those. Bail out just in case.
+                    break;
+                },
+
+                ClosureKind::Coroutine(
+                    CoroutineKind::Coroutine(_)
+                    | CoroutineKind::Desugared(CoroutineDesugaring::Gen | CoroutineDesugaring::AsyncGen, _),
+                )
+                | ClosureKind::CoroutineClosure(CoroutineDesugaring::Gen | CoroutineDesugaring::AsyncGen) => {
+                    // We don't support (async) generators currently
+                    break;
+                },
             }
 
             if contains_early_return(unwrapped_body_value) {
