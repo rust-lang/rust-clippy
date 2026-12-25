@@ -762,4 +762,18 @@ pub fn issue_17005() {
     let _ = 0xf301_0000u32 + id_u16() as u32;
 }
 
+pub fn issue_14796() {
+    const fn cast(num: u8) -> u16 {
+        num as u16
+    }
+
+    let _ = 10u16 / cast(0);
+    //~^ arithmetic_side_effects
+    let _ = 10u16 / cast(2);
+    //~^ arithmetic_side_effects
+
+    let _ = 10u16 / const { cast(0) };
+    let _ = 10u16 / const { cast(2) };
+}
+
 fn main() {}

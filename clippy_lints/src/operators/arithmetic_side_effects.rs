@@ -4,7 +4,10 @@ use clippy_config::Conf;
 use clippy_utils::consts::{ConstEvalCtxt, Constant};
 use clippy_utils::diagnostics::span_lint;
 use clippy_utils::res::MaybeDef as _;
-use clippy_utils::{expr_or_init, is_from_proc_macro, is_lint_allowed, peel_hir_expr_refs, peel_hir_expr_unary, sym};
+use clippy_utils::{
+    expr_or_init, is_from_proc_macro, is_inside_always_const_context, is_lint_allowed, peel_blocks, peel_hir_expr_refs,
+    peel_hir_expr_unary, sym,
+};
 use rustc_ast as ast;
 use rustc_data_structures::fx::{FxHashMap, FxHashSet};
 use rustc_hir as hir;
@@ -177,6 +180,9 @@ impl ArithmeticSideEffects {
         if is_integer(lhs_ty) && is_integer(rhs_ty) {
             if let hir::BinOpKind::Shl | hir::BinOpKind::Shr = op {
                 // At least for integers, shifts are already handled by the CTFE
+                return;
+            }
+            if is_fn_call_in_const_context(cx, actual_lhs) || is_fn_call_in_const_context(cx, actual_rhs) {
                 return;
             }
             match (literal_integer(cx, actual_lhs), literal_integer(cx, actual_rhs)) {
@@ -364,6 +370,14 @@ fn has_specific_allowed_type_and_operation<'tcx>(
 // For example, `i8` or `u128` and possible associated references like `&&u16`.
 fn is_integer(ty: Ty<'_>) -> bool {
     ty.peel_refs().is_integral()
+}
+
+fn is_fn_call_in_const_context<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx hir::Expr<'tcx>) -> bool {
+    let expr = peel_blocks(match expr.kind {
+        hir::ExprKind::ConstBlock(hir::ConstBlock { body, .. }) => cx.tcx.hir_body(body).value,
+        _ => expr,
+    });
+    matches!(expr.kind, hir::ExprKind::Call(..)) && is_inside_always_const_context(cx.tcx, expr.hir_id)
 }
 
 fn is_non_zero_u(cx: &LateContext<'_>, ty: Ty<'_>) -> bool {
