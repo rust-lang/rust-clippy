@@ -147,7 +147,165 @@ LL +     fn trait_method_default<T>(&self) where T: Clone + Copy {}
    |
 
 error: inline trait bounds used
-  --> tests/ui/inline_trait_bounds.rs:92:22
+  --> tests/ui/inline_trait_bounds.rs:74:20
+   |
+LL | struct InlineStruct<T: Clone>(T);
+   |                    ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct InlineStruct<T: Clone>(T);
+LL + struct InlineStruct<T>(T) where T: Clone;
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:77:26
+   |
+LL | struct InlineRecordStruct<T: Clone + Copy, U: core::fmt::Debug> {
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct InlineRecordStruct<T: Clone + Copy, U: core::fmt::Debug> {
+LL + struct InlineRecordStruct<T, U> where T: Clone + Copy, U: core::fmt::Debug {
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:83:28
+   |
+LL | struct InlineLifetimeStruct<'a, 'b: 'a>(&'a str, &'b str);
+   |                            ^^^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct InlineLifetimeStruct<'a, 'b: 'a>(&'a str, &'b str);
+LL + struct InlineLifetimeStruct<'a, 'b>(&'a str, &'b str) where 'b: 'a;
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:86:27
+   |
+LL | struct InlineUnsizedStruct<T: ?Sized>(Box<T>);
+   |                           ^^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct InlineUnsizedStruct<T: ?Sized>(Box<T>);
+LL + struct InlineUnsizedStruct<T>(Box<T>) where T: ?Sized;
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:89:31
+   |
+LL | struct InlineStructWithDefault<T: Clone = u32>(T);
+   |                               ^^^^^^^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct InlineStructWithDefault<T: Clone = u32>(T);
+LL + struct InlineStructWithDefault<T = u32>(T) where T: Clone;
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:92:29
+   |
+LL | struct InlineStructWithWhere<T: Clone>
+   |                             ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL ~ struct InlineStructWithWhere<T>
+LL |
+LL | where
+LL ~     T: core::fmt::Debug, T: Clone,
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:100:16
+   |
+LL | enum InlineEnum<T: Clone> {
+   |                ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - enum InlineEnum<T: Clone> {
+LL + enum InlineEnum<T> where T: Clone {
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:105:18
+   |
+LL | union InlineUnion<T: Copy> {
+   |                  ^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - union InlineUnion<T: Copy> {
+LL + union InlineUnion<T> where T: Copy {
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:110:18
+   |
+LL | trait InlineTrait<T: Clone> {}
+   |                  ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - trait InlineTrait<T: Clone> {}
+LL + trait InlineTrait<T> where T: Clone {}
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:113:32
+   |
+LL | trait InlineTraitWithSupertrait<T: Clone>: Sized {}
+   |                                ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - trait InlineTraitWithSupertrait<T: Clone>: Sized {}
+LL + trait InlineTraitWithSupertrait<T>: Sized where T: Clone {}
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:116:5
+   |
+LL | impl<T: Clone> InlineStruct<T> {}
+   |     ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - impl<T: Clone> InlineStruct<T> {}
+LL + impl<T> InlineStruct<T> where T: Clone {}
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:119:5
+   |
+LL | impl<T: Clone> InlineTrait<T> for InlineStruct<T> {}
+   |     ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - impl<T: Clone> InlineTrait<T> for InlineStruct<T> {}
+LL + impl<T> InlineTrait<T> for InlineStruct<T> where T: Clone {}
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:123:15
+   |
+LL | struct Derived<T: Clone>(T);
+   |               ^^^^^^^^^^
+   |
+help: move bounds to a `where` clause
+   |
+LL - struct Derived<T: Clone>(T);
+LL + struct Derived<T>(T) where T: Clone;
+   |
+
+error: inline trait bounds used
+  --> tests/ui/inline_trait_bounds.rs:148:22
    |
 LL | fn with_default_value<T: Clone = u32>(x: T) -> T {
    |                      ^^^^^^^^^^^^^^^^
@@ -159,7 +317,7 @@ LL + fn with_default_value<T = u32>(x: T) -> T where T: Clone {
    |
 
 error: inline trait bounds used
-  --> tests/ui/inline_trait_bounds.rs:116:51
+  --> tests/ui/inline_trait_bounds.rs:172:51
    |
 LL |         fn with_default_value_but_not_auto_derived<T: Clone = u32>(x: T) -> T {
    |                                                   ^^^^^^^^^^^^^^^^
@@ -171,7 +329,7 @@ LL +         fn with_default_value_but_not_auto_derived<T = u32>(x: T) -> T wher
    |
 
 error: inline trait bounds used
-  --> tests/ui/inline_trait_bounds.rs:135:29
+  --> tests/ui/inline_trait_bounds.rs:196:29
    |
 LL |     fn impl_trait_mixed_test<T: Iterator<Item = impl Clone>, U: Clone>(_x: T, _y: U) {}
    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -182,5 +340,5 @@ LL -     fn impl_trait_mixed_test<T: Iterator<Item = impl Clone>, U: Clone>(_x: 
 LL +     fn impl_trait_mixed_test<T: Iterator<Item = impl Clone>, U>(_x: T, _y: U) where U: Clone {}
    |
 
-error: aborting due to 15 previous errors
+error: aborting due to 28 previous errors
 

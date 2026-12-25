@@ -1,7 +1,7 @@
 use clippy_utils::diagnostics::span_lint_and_then;
 use clippy_utils::source::snippet;
 use clippy_utils::sym;
-use rustc_ast::ast::{Fn, FnRetTy, GenericParam, GenericParamKind};
+use rustc_ast::ast::{Fn, FnRetTy, GenericParam, GenericParamKind, Generics, ItemKind};
 use rustc_ast::visit::{BoundKind, FnCtxt, FnKind, Visitor, walk_ty};
 use rustc_ast::{HasAttrs as _, NodeId, Ty, TyKind};
 use rustc_errors::Applicability;
@@ -20,8 +20,8 @@ declare_clippy_lint! {
     /// Avoid complex inline bounds, which could make a function declaration more difficult to read.
     ///
     /// ### Known limitations
-    /// Only lints functions and method declarations. Bounds on structs, enums,
-    /// and impl blocks are not yet covered.
+    /// Only lints functions, methods, structs, enums, unions, traits and `impl` blocks. Bounds on
+    /// type aliases, trait aliases, and generic associated types are not yet covered.
     ///
     /// ### Example
     /// ```no_run
@@ -47,7 +47,7 @@ pub struct InlineTraitBounds {
 }
 
 impl EarlyLintPass for InlineTraitBounds {
-    fn check_item(&mut self, _: &EarlyContext<'_>, item: &rustc_ast::Item) {
+    fn check_item(&mut self, cx: &EarlyContext<'_>, item: &rustc_ast::Item) {
         if self.automatically_derived_at.is_none()
             && item
                 .attrs()
@@ -56,6 +56,21 @@ impl EarlyLintPass for InlineTraitBounds {
         {
             self.automatically_derived_at = Some(item.id);
         }
+
+        if self.automatically_derived_at.is_some() || item.span.in_external_macro(cx.sess().source_map()) {
+            return;
+        }
+
+        let generics = match &item.kind {
+            ItemKind::Struct(_, generics, _) | ItemKind::Enum(_, generics, _) | ItemKind::Union(_, generics, _) => {
+                generics
+            },
+            ItemKind::Trait(trait_) => &trait_.generics,
+            ItemKind::Impl(impl_) => &impl_.generics,
+            _ => return,
+        };
+
+        lint_generics(cx, generics, generics.where_clause.span.shrink_to_hi());
     }
 
     fn check_item_post(&mut self, _: &EarlyContext<'_>, item: &rustc_ast::Item) {
@@ -86,7 +101,14 @@ impl EarlyLintPass for InlineTraitBounds {
 }
 
 fn lint_fn(cx: &EarlyContext<'_>, f: &Fn) {
-    let generics = &f.generics;
+    let where_insert_at = match &f.sig.decl.output {
+        FnRetTy::Default(span) => span.shrink_to_lo(),
+        FnRetTy::Ty(ty) => ty.span.shrink_to_hi(),
+    };
+    lint_generics(cx, &f.generics, where_insert_at);
+}
+
+fn lint_generics(cx: &EarlyContext<'_>, generics: &Generics, where_insert_at: Span) {
     let offenders: Vec<&GenericParam> = generics
         .params
         .iter()
@@ -129,11 +151,7 @@ fn lint_fn(cx: &EarlyContext<'_>, f: &Fn) {
 
         edits.push((insert_at, suffix));
     } else {
-        let insert_at = match &f.sig.decl.output {
-            FnRetTy::Default(span) => span.shrink_to_lo(),
-            FnRetTy::Ty(ty) => ty.span.shrink_to_hi(),
-        };
-        edits.push((insert_at, format!(" where {predicate_text}")));
+        edits.push((where_insert_at, format!(" where {predicate_text}")));
     }
 
     span_lint_and_then(
@@ -152,7 +170,7 @@ fn lint_fn(cx: &EarlyContext<'_>, f: &Fn) {
 }
 
 fn build_predicate_text(cx: &EarlyContext<'_>, param: &GenericParam) -> String {
-    // bounds is guaranteed non-empty by the filter in `lint_fn`
+    // bounds is guaranteed non-empty by the filter in `lint_generics`
     let first = param.bounds.first().unwrap();
     let last = param.bounds.last().unwrap();
 
