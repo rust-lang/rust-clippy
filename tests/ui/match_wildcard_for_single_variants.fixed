@@ -139,6 +139,22 @@ fn main() {
     }
 }
 
+fn enum_declared_in_function() {
+    enum C {
+        D,
+        E,
+        F,
+    }
+    use C::D as Renamed;
+
+    match C::D {
+        Renamed => {},
+        C::E => {},
+        C::F => {},
+        //~^ match_wildcard_for_single_variants
+    }
+}
+
 mod issue9993 {
     enum Foo {
         A(bool),
