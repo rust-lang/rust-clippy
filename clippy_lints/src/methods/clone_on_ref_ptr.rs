@@ -1,4 +1,5 @@
 use clippy_utils::diagnostics::span_lint_and_then;
+use clippy_utils::std_or_alloc;
 use clippy_utils::sugg::Sugg;
 use clippy_utils::ty::peel_and_count_ty_refs;
 use rustc_errors::Applicability;
@@ -17,12 +18,13 @@ pub(super) fn check(cx: &LateContext<'_>, expr: &hir::Expr<'_>, receiver: &hir::
         && let Some(name) = cx.tcx.get_diagnostic_name(adt.did())
     {
         let caller_type = match name {
-            sym::Rc => "std::rc::Rc",
-            sym::Arc => "std::sync::Arc",
-            sym::RcWeak => "std::rc::Weak",
-            sym::ArcWeak => "std::sync::Weak",
+            sym::Rc => "rc::Rc",
+            sym::Arc => "sync::Arc",
+            sym::RcWeak => "rc::Weak",
+            sym::ArcWeak => "sync::Weak",
             _ => return,
         };
+        let Some(top_crate) = std_or_alloc(cx) else { return };
         span_lint_and_then(
             cx,
             CLONE_ON_REF_PTR,
@@ -43,14 +45,14 @@ pub(super) fn check(cx: &LateContext<'_>, expr: &hir::Expr<'_>, receiver: &hir::
                     diag.span_suggestion(
                         expr.span,
                         "try",
-                        format!("{caller_type}::<{generic}>::clone({sugg})"),
+                        format!("{top_crate}::{caller_type}::<{generic}>::clone({sugg})"),
                         app,
                     );
                 } else {
                     diag.span_suggestion(
                         expr.span,
                         "try",
-                        format!("{caller_type}::</* generic */>::clone({sugg})"),
+                        format!("{top_crate}::{caller_type}::</* generic */>::clone({sugg})"),
                         Applicability::HasPlaceholders,
                     );
                 }
