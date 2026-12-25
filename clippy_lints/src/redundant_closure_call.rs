@@ -1,12 +1,12 @@
 use clippy_utils::diagnostics::{span_lint_and_then, span_lint_hir};
 use clippy_utils::get_parent_expr;
 use clippy_utils::sugg::Sugg;
-use hir::Param;
+use clippy_utils::visitors::for_each_expr_without_closures;
 use rustc_errors::Applicability;
-use rustc_hir as hir;
 use rustc_hir::intravisit::Visitor;
 use rustc_hir::{
-    CaptureBy, ClosureKind, CoroutineDesugaring, CoroutineKind, CoroutineSource, ExprKind, intravisit as hir_visit,
+    Block, CaptureBy, ClosureKind, CoroutineDesugaring, CoroutineKind, CoroutineSource, Expr, ExprKind, FnDecl,
+    MatchSource, Param, PatKind, Path, QPath, StmtKind, intravisit as hir_visit,
 };
 use rustc_lint::{LateContext, LateLintPass, LintContext as _, declare_lint_pass};
 use rustc_middle::hir::nested_filter;
@@ -40,23 +40,13 @@ declare_clippy_lint! {
 
 declare_lint_pass!(RedundantClosureCall => [REDUNDANT_CLOSURE_CALL]);
 
-// Used to find `return` statements or equivalents e.g., `?`
-struct ReturnVisitor;
-
-impl<'tcx> Visitor<'tcx> for ReturnVisitor {
-    type Result = ControlFlow<()>;
-    fn visit_expr(&mut self, ex: &'tcx hir::Expr<'tcx>) -> ControlFlow<()> {
-        if let ExprKind::Ret(_) | ExprKind::Match(.., hir::MatchSource::TryDesugar(_)) = ex.kind {
-            return ControlFlow::Break(());
-        }
-        hir_visit::walk_expr(self, ex)
-    }
-}
-
-/// Checks if the expression contains a return statement of any kind using `ReturnVisitor`.
-fn contains_early_return<'tcx>(expr: &'tcx hir::Expr<'tcx>) -> bool {
-    let mut visitor = ReturnVisitor;
-    visitor.visit_expr(expr).is_break()
+/// Checks if the expression contains a return statement or equivalents e.g., `?`
+fn contains_early_return(expr: &Expr<'_>) -> bool {
+    for_each_expr_without_closures(expr, |e| match e.kind {
+        ExprKind::Ret(_) | ExprKind::Match(.., MatchSource::TryDesugar(_)) => ControlFlow::Break(()),
+        _ => ControlFlow::Continue(()),
+    })
+    .is_some()
 }
 
 /// Tries to find the innermost closure:
@@ -69,11 +59,11 @@ fn contains_early_return<'tcx>(expr: &'tcx hir::Expr<'tcx>) -> bool {
 /// not take more closures than there are calls.
 fn find_innermost_closure<'tcx>(
     cx: &LateContext<'tcx>,
-    mut expr: &'tcx hir::Expr<'tcx>,
+    mut expr: &'tcx Expr<'tcx>,
     mut steps: usize,
 ) -> Option<(
-    &'tcx hir::Expr<'tcx>,
-    &'tcx hir::FnDecl<'tcx>,
+    &'tcx Expr<'tcx>,
+    &'tcx FnDecl<'tcx>,
     ty::Asyncness,
     &'tcx [Param<'tcx>],
     CaptureBy,
@@ -164,10 +154,7 @@ fn capture_keyword(capture_clause: CaptureBy) -> &'static str {
 ///             ^^      this is the call expression we were given
 ///                 ^^  this is what we want to return (and the depth is 3)
 /// ```
-fn get_parent_call_exprs<'tcx>(
-    cx: &LateContext<'tcx>,
-    mut expr: &'tcx hir::Expr<'tcx>,
-) -> (&'tcx hir::Expr<'tcx>, usize) {
+fn get_parent_call_exprs<'tcx>(cx: &LateContext<'tcx>, mut expr: &'tcx Expr<'tcx>) -> (&'tcx Expr<'tcx>, usize) {
     let mut depth = 1;
     while let Some(parent) = get_parent_expr(cx, expr)
         && let ExprKind::Call(recv, _) = parent.kind
@@ -180,7 +167,7 @@ fn get_parent_call_exprs<'tcx>(
 }
 
 impl<'tcx> LateLintPass<'tcx> for RedundantClosureCall {
-    fn check_expr(&mut self, cx: &LateContext<'tcx>, expr: &'tcx hir::Expr<'tcx>) {
+    fn check_expr(&mut self, cx: &LateContext<'tcx>, expr: &'tcx Expr<'tcx>) {
         if let ExprKind::Call(recv, _) = expr.kind
             // don't lint if the receiver is a call, too.
             // we do this in order to prevent linting multiple times; consider:
@@ -250,23 +237,19 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClosureCall {
         }
     }
 
-    fn check_block(&mut self, cx: &LateContext<'tcx>, block: &'tcx hir::Block<'_>) {
-        fn count_closure_usage<'tcx>(
-            cx: &LateContext<'tcx>,
-            block: &'tcx hir::Block<'_>,
-            path: &'tcx hir::Path<'tcx>,
-        ) -> usize {
+    fn check_block(&mut self, cx: &LateContext<'tcx>, block: &'tcx Block<'_>) {
+        fn count_closure_usage<'tcx>(cx: &LateContext<'tcx>, block: &'tcx Block<'_>, path: &'tcx Path<'tcx>) -> usize {
             struct ClosureUsageCount<'a, 'tcx> {
                 cx: &'a LateContext<'tcx>,
-                path: &'tcx hir::Path<'tcx>,
+                path: &'tcx Path<'tcx>,
                 count: usize,
             }
             impl<'tcx> Visitor<'tcx> for ClosureUsageCount<'_, 'tcx> {
                 type NestedFilter = nested_filter::OnlyBodies;
 
-                fn visit_expr(&mut self, expr: &'tcx hir::Expr<'tcx>) {
+                fn visit_expr(&mut self, expr: &'tcx Expr<'tcx>) {
                     if let ExprKind::Call(closure, _) = expr.kind
-                        && let ExprKind::Path(hir::QPath::Resolved(_, path)) = closure.kind
+                        && let ExprKind::Path(QPath::Resolved(_, path)) = closure.kind
                         && self.path.segments[0].ident == path.segments[0].ident
                         && self.path.res == path.res
                     {
@@ -285,14 +268,14 @@ impl<'tcx> LateLintPass<'tcx> for RedundantClosureCall {
         }
 
         for w in block.stmts.windows(2) {
-            if let hir::StmtKind::Let(local) = w[0].kind
+            if let StmtKind::Let(local) = w[0].kind
                 && let Some(t) = local.init
                 && let ExprKind::Closure { .. } = t.kind
-                && let hir::PatKind::Binding(_, _, ident, _) = local.pat.kind
-                && let hir::StmtKind::Semi(second) = w[1].kind
+                && let PatKind::Binding(_, _, ident, _) = local.pat.kind
+                && let StmtKind::Semi(second) = w[1].kind
                 && let ExprKind::Assign(_, call, _) = second.kind
                 && let ExprKind::Call(closure, _) = call.kind
-                && let ExprKind::Path(hir::QPath::Resolved(_, path)) = closure.kind
+                && let ExprKind::Path(QPath::Resolved(_, path)) = closure.kind
                 && ident == path.segments[0].ident
                 && count_closure_usage(cx, block, path) == 1
             {
