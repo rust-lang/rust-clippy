@@ -12,7 +12,7 @@ LL |     if y && !x {
    |           +
 
 error: use of bitwise operator instead of lazy operator between booleans
-  --> tests/ui/needless_bitwise_bool.rs:39:8
+  --> tests/ui/needless_bitwise_bool.rs:49:8
    |
 LL |     if y & (0 < 1) {
    |        ^^^^^^^^^^^
@@ -23,7 +23,7 @@ LL |     if y && (0 < 1) {
    |           +
 
 error: use of bitwise operator instead of lazy operator between booleans
-  --> tests/ui/needless_bitwise_bool.rs:52:8
+  --> tests/ui/needless_bitwise_bool.rs:62:8
    |
 LL |     if inverse!(y) & inverse!(x) {
    |        ^^^^^^^^^^^^^^^^^^^^^^^^^
