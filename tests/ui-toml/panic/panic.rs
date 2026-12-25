@@ -1,5 +1,5 @@
 //@compile-flags: --test
-#![warn(clippy::panic)]
+#![warn(clippy::panic, clippy::todo, clippy::unimplemented, clippy::unreachable)]
 use std::panic::panic_any;
 
 fn main() {
@@ -19,6 +19,17 @@ fn issue_13292() {
     //~^ panic
 }
 
+fn prod_code_macros_still_linted() {
+    todo!();
+    //~^ todo
+
+    unimplemented!();
+    //~^ unimplemented
+
+    unreachable!();
+    //~^ unreachable
+}
+
 #[test]
 fn lonely_test() {
     enum Enam {
@@ -29,6 +40,9 @@ fn lonely_test() {
         Enam::A => {},
         _ => panic!(""),
     }
+    todo!();
+    unimplemented!();
+    unreachable!();
 }
 
 #[cfg(test)]
@@ -46,6 +60,10 @@ mod tests {
         }
 
         bar();
+
+        todo!();
+        unimplemented!();
+        unreachable!();
     }
 
     fn bar() {
@@ -57,5 +75,8 @@ mod tests {
             Enam::A => {},
             _ => panic!(""),
         }
+        todo!();
+        unimplemented!();
+        unreachable!();
     }
 }

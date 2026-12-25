@@ -1,1 +1,2 @@
 allow-panic-in-tests = true
+allow-in-tests = ["todo", "unimplemented", "unreachable"]
