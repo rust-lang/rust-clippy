@@ -181,6 +181,7 @@ mod large_unopt_stack_frames;
 mod legacy_numeric_constants;
 mod len_without_is_empty;
 mod len_zero;
+mod let_else_return_err;
 mod let_if_seq;
 mod let_underscore;
 mod let_with_type_underscore;
@@ -874,6 +875,7 @@ rustc_lint::late_lint_methods!(
         BufreaderStdin: bufreader_stdin::BufreaderStdin = bufreader_stdin::BufreaderStdin::new(),
         IfsAsLogicalOps: ifs_as_logical_ops::IfsAsLogicalOps = ifs_as_logical_ops::IfsAsLogicalOps,
         UndocumentedMayPanicCall: undocumented_may_panic_call::UndocumentedMayPanicCall = undocumented_may_panic_call::UndocumentedMayPanicCall::new(tcx, conf),
+        LetElseReturnErr: let_else_return_err::LetElseReturnErr = let_else_return_err::LetElseReturnErr::new(tcx, conf),
         // add late passes here, used by `cargo dev new_lint`
     ]]
 );
