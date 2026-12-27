@@ -3,6 +3,7 @@
     clippy::diverging_sub_expression,
     clippy::let_unit_value,
     clippy::match_single_binding,
+    clippy::matching_never,
     clippy::needless_ifs,
     clippy::never_loop,
     clippy::unused_unit

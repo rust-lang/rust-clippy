@@ -1,0 +1,16 @@
+error: useless match on `!`
+  --> tests/ui/matching_never.rs:10:5
+   |
+LL |     match x {}
+   |     ^^^^^^^^^^
+   |
+   = note: `-D clippy::matching-never` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::matching_never)]`
+help: use never-to-any coercion
+   |
+LL -     match x {}
+LL +     x
+   |
+
+error: aborting due to 1 previous error
+

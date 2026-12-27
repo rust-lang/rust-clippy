@@ -1014,6 +1014,7 @@ The minimum rust version that the project supports. Defaults to the `rust-versio
 * [`map_unwrap_or`](https://clippy.rust-lang.org/main/index.html#map_unwrap_or)
 * [`map_with_unused_argument_over_ranges`](https://clippy.rust-lang.org/main/index.html#map_with_unused_argument_over_ranges)
 * [`match_like_matches_macro`](https://clippy.rust-lang.org/main/index.html#match_like_matches_macro)
+* [`matching_never`](https://clippy.rust-lang.org/main/index.html#matching_never)
 * [`mem_replace_option_with_some`](https://clippy.rust-lang.org/main/index.html#mem_replace_option_with_some)
 * [`mem_replace_with_default`](https://clippy.rust-lang.org/main/index.html#mem_replace_with_default)
 * [`missing_const_for_fn`](https://clippy.rust-lang.org/main/index.html#missing_const_for_fn)

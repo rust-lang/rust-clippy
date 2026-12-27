@@ -221,6 +221,7 @@ mod manual_take;
 mod map_unit_fn;
 mod match_result_ok;
 mod matches;
+mod matching_never;
 mod mem_replace;
 mod methods;
 mod min_ident_chars;
@@ -874,6 +875,7 @@ rustc_lint::late_lint_methods!(
         BufreaderStdin: bufreader_stdin::BufreaderStdin = bufreader_stdin::BufreaderStdin::new(),
         IfsAsLogicalOps: ifs_as_logical_ops::IfsAsLogicalOps = ifs_as_logical_ops::IfsAsLogicalOps,
         UndocumentedMayPanicCall: undocumented_may_panic_call::UndocumentedMayPanicCall = undocumented_may_panic_call::UndocumentedMayPanicCall::new(tcx, conf),
+        MatchingNever: matching_never::MatchingNever = matching_never::MatchingNever::new(conf),
         // add late passes here, used by `cargo dev new_lint`
     ]]
 );
