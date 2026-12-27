@@ -6,7 +6,7 @@ use rustc_hir::def::Res;
 use rustc_hir::def_id::{DefId, DefIdSet};
 use rustc_hir::{
     FnRetTy, GenericArg, GenericBound, HirId, ImplItem, ImplItemKind, ImplicitSelfKind, Item, ItemKind, Mutability,
-    Node, OpaqueTyOrigin, PathSegment, PrimTy, QPath, TraitItemId, TyKind,
+    Node, OpaqueTyOrigin, PathSegment, PrimTy, QPath, TraitItemId, TraitItemKind, TyKind,
 };
 use rustc_lint::{LateContext, LateLintPass, declare_lint_pass};
 use rustc_middle::ty::{self, FnSig, Ty};
@@ -105,6 +105,7 @@ impl<'tcx> LateLintPass<'tcx> for LenWithoutIsEmpty {
 fn check_trait_items(cx: &LateContext<'_>, visited_trait: &Item<'_>, ident: Ident, trait_items: &[TraitItemId]) {
     fn is_named_self(cx: &LateContext<'_>, item: TraitItemId, name: Symbol) -> bool {
         cx.tcx.item_name(item.owner_id) == name
+            && matches!(cx.tcx.hir_trait_item(item).kind, TraitItemKind::Fn(..))
             && matches!(
                 cx.tcx.fn_arg_idents(item.owner_id),
                 [Some(Ident {
