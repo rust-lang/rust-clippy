@@ -3,7 +3,7 @@ use itertools::Itertools as _;
 use rustc_ast::token::{CommentKind, DocFragmentKind};
 use rustc_errors::{Applicability, Diag};
 use rustc_lint::LateContext;
-use rustc_resolve::rustdoc::DocFragment;
+use rustc_resolve::rustdoc::{DocFragment, add_doc_fragment};
 use rustc_span::BytePos;
 use std::ops::Range;
 
@@ -193,11 +193,9 @@ fn note_comment_marker_indent_inner(fragment: &DocFragment, comment_kind: Commen
 }
 
 fn find_fragment<'a>(fragments: &Fragments<'a>, start: usize) -> Option<&'a DocFragment> {
-    let mut starting_position = 0;
+    let mut checking_buffer = String::new();
     fragments.fragments.iter().find(|fragment| {
-        let ending_position = starting_position + fragment.doc.as_str().len();
-        let matched = start >= starting_position && start < ending_position;
-        starting_position = ending_position;
-        matched
+        add_doc_fragment(&mut checking_buffer, fragment);
+        start < checking_buffer.len()
     })
 }
