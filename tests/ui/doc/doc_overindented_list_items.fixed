@@ -3,27 +3,27 @@
 #[rustfmt::skip]
 /// - first list item
 ///   overindented line
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 ///   this is overindented line too
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 /// - second list item
 fn foo() {}
 
 #[rustfmt::skip]
 ///   - first list item
 ///     overindented line
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 ///     this is overindented line too
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 ///   - second list item
 fn bar() {}
 
 #[rustfmt::skip]
 /// * first list item
 ///   overindented line
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 ///   this is overindented line too
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 /// * second list item
 fn baz() {}
 
@@ -34,8 +34,8 @@ fn baz() {}
   *   this is overindented line too
   * - second list item
   */
-//~^^^^ ERROR: doc list item overindented
-//~^^^^ ERROR: doc list item overindented
+//~^^^^ doc_overindented_list_items
+//~^^^^ doc_overindented_list_items
 fn foo_block() {}
 
 #[rustfmt::skip]
@@ -45,8 +45,8 @@ fn foo_block() {}
     this is overindented line too
   - second list item
 */
-//~^^^^ ERROR: doc list item overindented
-//~^^^^ ERROR: doc list item overindented
+//~^^^^ doc_overindented_list_items
+//~^^^^ doc_overindented_list_items
 fn bar_block() {}
 
 #[rustfmt::skip]
@@ -56,11 +56,11 @@ fn bar_block() {}
   this is overindented line too
 * second list item
 */
-//~^^^^ ERROR: doc list item overindented
-//~^^^^ ERROR: doc list item overindented
+//~^^^^ doc_overindented_list_items
+//~^^^^ doc_overindented_list_items
 fn baz_block() {}
 
 /// - some text
 #[doc = "  goodbye"]
-//~^ ERROR: doc list item overindented
+//~^ doc_overindented_list_items
 fn confusing_mix() {}

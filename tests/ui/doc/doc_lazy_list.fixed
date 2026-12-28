@@ -3,21 +3,21 @@
 
 /// 1. nest here
 ///    lazy continuation
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn one() {}
 
 /**
  * 1. nest here
  *    lazy continuation
  */
-//~^^ ERROR: doc list item without indentation
+//~^^ doc_lazy_continuation
 fn one_block() {}
 
 /// 1. first line
 ///    lazy list continuations don't make warnings with this lint
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 ///    because they don't have the
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn two() {}
 
 /**
@@ -25,27 +25,27 @@ fn two() {}
      lazy list continuations don't make warnings with this lint
      because they don't have the
 */
-//~^^^ ERROR: doc list item without indentation
-//~^^^ ERROR: doc list item without indentation
+//~^^^ doc_lazy_continuation
+//~^^^ doc_lazy_continuation
 fn two_block() {}
 
 ///   - nest here
 ///     lazy continuation
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn three() {}
 
 /**
       - nest here
         lazy continuation
 */
-//~^^ ERROR: doc list item without indentation
+//~^^ doc_lazy_continuation
 fn three_block() {}
 
 ///   - first line
 ///     lazy list continuations don't make warnings with this lint
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 ///     because they don't have the
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn four() {}
 
 /**
@@ -53,27 +53,27 @@ fn four() {}
         lazy list continuations don't make warnings with this lint
         because they don't have the
 */
-//~^^^ ERROR: doc list item without indentation
-//~^^^ ERROR: doc list item without indentation
+//~^^^ doc_lazy_continuation
+//~^^^ doc_lazy_continuation
 fn four_block() {}
 
 ///   - nest here
 ///     lazy continuation
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn five() {}
 
 /**
       - nest here
         lazy continuation
 */
-//~^^ ERROR: doc list item without indentation
+//~^^ doc_lazy_continuation
 fn five_block() {}
 
 ///   - - first line
 ///       this will warn on the lazy continuation
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 ///       and so should this
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn six() {}
 
 /**
@@ -81,8 +81,8 @@ fn six() {}
       this will warn on the lazy continuation
       and so should this
 */
-//~^^^ ERROR: doc list item without indentation
-//~^^^ ERROR: doc list item without indentation
+//~^^^ doc_lazy_continuation
+//~^^^ doc_lazy_continuation
 fn six_block() {}
 
 ///   - - first line
@@ -110,7 +110,7 @@ fn seven_block() {}
 /// * `protocol_descriptors`: A Json Representation of the ProtocolDescriptors
 ///     to set up. Example:
 ///   'protocol_descriptors': [
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 ///      {
 ///          'protocol': 25,  # u64 Representation of ProtocolIdentifier::AVDTP
 ///          'params': [
@@ -129,7 +129,7 @@ fn seven_block() {}
 ///          }]
 ///      }
 ///   ]
-//~^ ERROR: doc list item without indentation
+//~^ doc_lazy_continuation
 fn eight() {}
 
 #[rustfmt::skip]
