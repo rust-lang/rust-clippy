@@ -13,7 +13,8 @@ use rustc_span::Pos as _;
 declare_clippy_lint! {
     /// ### What it does
     /// Checks for calls to functions marked with `#[clippy::may_panic]` or configured in
-    /// `may-panic-functions` that don't have a `// Panic:` comment on the line above.
+    /// `may-panic-functions` that don't have a `// Panic:` or `// PRECONDITION:` comment
+    /// on the line above.
     ///
     /// ### Why is this bad?
     /// Functions that may panic should be documented at their call sites to explain why the
@@ -43,7 +44,7 @@ declare_clippy_lint! {
     /// }
     ///
     /// fn main() {
-    ///     // Panic: This is safe, it's an odd number
+    ///     // PRECONDITION: The argument is odd, so the function will not panic.
     ///     my_panicable_func(1);
     /// }
     /// ```
@@ -60,7 +61,7 @@ declare_clippy_lint! {
     #[clippy::version = "1.101.0"]
     pub UNDOCUMENTED_MAY_PANIC_CALL,
     pedantic,
-    "missing `// Panic:` documentation on calls to functions that may panic"
+    "missing `// Panic:` or `// PRECONDITION:` documentation on calls to functions that may panic"
 }
 
 impl_lint_pass!(UndocumentedMayPanicCall => [UNDOCUMENTED_MAY_PANIC_CALL]);
@@ -111,7 +112,7 @@ impl<'tcx> LateLintPass<'tcx> for UndocumentedMayPanicCall {
                 cx,
                 UNDOCUMENTED_MAY_PANIC_CALL,
                 lint_span,
-                "call to a function that may panic is not documented with a `// Panic:` comment",
+                "call to a function that may panic is not documented with a `// Panic:` or `// PRECONDITION:` comment",
             );
         }
     }
@@ -153,7 +154,7 @@ fn check_for_missing_panic_comment<'tcx>(
     }
 }
 
-/// Checks if the lines immediately preceding a span contain a "Panic:" comment
+/// Checks if the lines immediately preceding a span contain a "Panic:" or "PRECONDITION:" comment.
 fn has_panic_comment_above_span(cx: &LateContext<'_>, span: rustc_span::Span) -> bool {
     let source_map = cx.sess().source_map();
 
@@ -190,7 +191,8 @@ fn has_panic_comment_in_text(src: &str, line_starts: &[rustc_span::RelativeByteP
     if line.starts_with("//") {
         let mut current_line = line;
         loop {
-            if current_line.to_ascii_uppercase().contains("PANIC:") {
+            let comment = current_line.to_ascii_uppercase();
+            if comment.contains("PANIC:") || comment.contains("PRECONDITION:") {
                 return true;
             }
             match lines.next() {

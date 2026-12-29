@@ -18,6 +18,20 @@ fn main() {
 
     // Panic: This is safe, 1 is an odd number
     let _ = dangerous(1);
+
+    // SAFETY: This is safe, 1 is odd.
+    let _ = dangerous(1);
+    //~^ undocumented_may_panic_call
+
+    // PRECONDITION: 1 is odd, so dangerous will not panic.
+    let _ = dangerous(1);
+
+    // precondition: 1 is odd, so dangerous will not panic.
+    let _ = dangerous(1);
+
+    // This is a multi-line explanation.
+    // PRECONDITION: 1 is odd, so dangerous will not panic.
+    let _ = dangerous(1);
 }
 
 #[rustfmt::skip]
