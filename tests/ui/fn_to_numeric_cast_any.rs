@@ -1,7 +1,12 @@
 #![warn(clippy::fn_to_numeric_cast_any)]
 #![expect(clippy::fn_to_numeric_cast, clippy::fn_to_numeric_cast_with_truncation)]
 #![allow(function_casts_as_integer)]
+//@aux-build:non-exhaustive-enum.rs
 //@no-rustfix
+
+extern crate non_exhaustive_enum;
+use non_exhaustive_enum::ExtVariantNonExhaustiveClikeEnum;
+
 fn foo() -> u8 {
     0
 }
@@ -99,6 +104,102 @@ fn cast_closure_to_fn() {
     // Casting a closure to a function pointer should be permitted.
     let id = |x| x;
     let _ = id as fn(usize) -> usize;
+}
+
+// https://github.com/rust-lang/rust-clippy/issues/18087
+// Should not provide misleading suggestions when function return value is not castable.
+fn not_castable() {
+    fn unit() {
+        println!("unit");
+    }
+
+    fn string() -> String {
+        String::from("str")
+    }
+
+    fn boolean() -> bool {
+        false
+    }
+
+    fn ret_char() -> char {
+        'a'
+    }
+
+    fn fat_raw_ptr() -> *const str {
+        "str" as *const str
+    }
+
+    #[expect(clippy::manual_dangling_ptr)]
+    fn raw_ptr() -> *const u8 {
+        1_u8 as *const u8
+    }
+
+    enum CLikeAdt {
+        A,
+    }
+    fn c_like_adt() -> CLikeAdt {
+        CLikeAdt::A
+    }
+
+    fn float32() -> f32 {
+        0.1
+    }
+
+    fn float64() -> f64 {
+        0.1
+    }
+
+    // defined in current crate
+    #[non_exhaustive]
+    enum NonExhaustiveAdt {
+        A,
+        #[non_exhaustive]
+        B,
+    }
+    fn non_exhaustive_adt() -> NonExhaustiveAdt {
+        NonExhaustiveAdt::A
+    }
+
+    fn ext_variant_non_exhaustive_c_like_enum() -> ExtVariantNonExhaustiveClikeEnum {
+        ExtVariantNonExhaustiveClikeEnum::A
+    }
+
+    struct WithDrop;
+    impl std::ops::Drop for WithDrop {
+        fn drop(&mut self) {
+            println!("Dropping WithDrop");
+        }
+    }
+    fn with_drop() -> WithDrop {
+        WithDrop
+    }
+
+    let _ = unit as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = string as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = fat_raw_ptr as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = ext_variant_non_exhaustive_c_like_enum as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = with_drop as usize;
+    //~^ fn_to_numeric_cast_any
+
+    // Types like `char` can be cast still have suggestions.
+    let _ = c_like_adt as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = boolean as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = ret_char as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = float32 as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = float64 as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = raw_ptr as usize;
+    //~^ fn_to_numeric_cast_any
+    let _ = non_exhaustive_adt as usize;
+    //~^ fn_to_numeric_cast_any
 }
 
 fn main() {}
