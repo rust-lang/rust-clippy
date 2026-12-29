@@ -28,7 +28,7 @@ use std::{cmp, ops};
 enum EagernessSuggestion {
     // The expression is cheap and should be evaluated eagerly
     Eager,
-    // The expression may be cheap, so don't suggested lazy evaluation; or the expression may not be safe to switch to
+    // The expression may be cheap, so don't suggest lazy evaluation; or the expression may not be safe to switch to
     // eager evaluation.
     NoChange,
     // The expression is likely expensive and should be evaluated lazily.
