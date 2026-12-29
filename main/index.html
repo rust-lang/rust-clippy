@@ -16331,7 +16331,7 @@ always return), it is more clear to write <code>return Err(x)</code>.</p>
 <p>Checks for implementations of <code>TryFrom&lt;&amp;str&gt;</code> which could be implementations of <code>FromStr</code>.</p>
 <h3>Why is this bad?</h3>
 <p><code>FromStr</code> is the idiomatic trait for parsing a string and should be preferred over <code>TryFrom</code>
-when doing so. Implementing <code>FromStr</code> allows the the use of <code>str::parse</code> to make the intent
+when doing so. Implementing <code>FromStr</code> allows the use of <code>str::parse</code> to make the intent
 of the conversion clearer at the conversion site.</p>
 <h3>Known problems</h3>
 <p>It’s not always possible to convert a <code>TryFrom&lt;&amp;str&gt;</code> implementation into a <code>FromStr</code> one.
