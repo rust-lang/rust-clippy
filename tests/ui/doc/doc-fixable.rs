@@ -1,5 +1,5 @@
 //! This file tests for the `DOC_MARKDOWN` lint.
-
+//@ compile-flags: -Znext-solver=coherence
 #![expect(incomplete_features)]
 #![warn(clippy::doc_markdown)]
 #![feature(custom_inner_attributes, generic_const_exprs)]
