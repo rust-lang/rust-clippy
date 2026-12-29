@@ -316,7 +316,8 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                             apa.last_bind_ident = Some((binding_mode, ident));
                         }
                         if let Some(local_init) = local.init
-                            && let hir::ExprKind::MethodCall(_, _, _, span) = local_init.kind
+                            && let hir::ExprKind::MethodCall(_, receiver, _, span) = local_init.kind
+                            && receiver.hir_id == expr.hir_id
                         {
                             apa.last_method_span = Some(span);
                         }
@@ -332,7 +333,9 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                             apa.was_moved = true;
                         }
 
-                        if let hir::ExprKind::MethodCall(_, _, _, span) = semi_expr.kind {
+                        if let hir::ExprKind::MethodCall(_, receiver, _, span) = semi_expr.kind
+                            && receiver.hir_id == expr.hir_id
+                        {
                             apa.last_method_span = Some(span);
                         }
                     },
