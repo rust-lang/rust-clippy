@@ -149,7 +149,7 @@ impl<'tcx> LateLintPass<'tcx> for LiteralStringWithFormattingArg {
                         + 1;
                     let ident_start = start + 1;
                     let colon_pos = fmt_str[ident_start..end].find(':');
-                    let ident_end = colon_pos.unwrap_or(end - 1);
+                    let ident_end = colon_pos.map_or(end - 1, |pos| ident_start + pos);
                     let mut name = None;
                     if ident_start < ident_end
                         && let arg = &fmt_str[ident_start..ident_end]
