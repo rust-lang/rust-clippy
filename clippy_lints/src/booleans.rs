@@ -5,7 +5,7 @@ use clippy_utils::msrvs::{self, Msrv};
 use clippy_utils::res::MaybeDef as _;
 use clippy_utils::source::{SpanExt as _, snippet_with_context};
 use clippy_utils::sugg::Sugg;
-use clippy_utils::ty::implements_trait;
+use clippy_utils::ty::implements_ord;
 use clippy_utils::{eq_expr_value, get_parent_expr, sym};
 use rustc_ast::ast::LitKind;
 use rustc_attr_ir::RustcVersion;
@@ -677,11 +677,4 @@ impl<'tcx> Visitor<'tcx> for NonminimalBoolVisitor<'_, 'tcx> {
         }
         walk_expr(self, e);
     }
-}
-
-fn implements_ord(cx: &LateContext<'_>, expr: &Expr<'_>) -> bool {
-    let ty = cx.typeck_results().expr_ty(expr);
-    cx.tcx
-        .get_diagnostic_item(sym::Ord)
-        .is_some_and(|id| implements_trait(cx, ty, id, &[]))
 }

@@ -249,6 +249,14 @@ pub fn implements_trait<'tcx>(
     )
 }
 
+/// Checks whether a type implements the `Ord` trait.
+pub fn implements_ord(cx: &LateContext<'_>, expr: &Expr<'_>) -> bool {
+    let ty = cx.typeck_results().expr_ty(expr);
+    cx.tcx
+        .get_diagnostic_item(sym::Ord)
+        .is_some_and(|id| implements_trait(cx, ty, id, &[]))
+}
+
 /// Same as `implements_trait` but allows using a `ParamEnv` different from the lint context.
 ///
 /// The `callee_id` argument is used to determine whether this is a function call in a `const fn`

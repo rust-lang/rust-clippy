@@ -2,7 +2,7 @@
 #![deny(clippy::missing_docs_in_private_items)]
 
 use crate::source::{snippet, snippet_opt, snippet_with_applicability, snippet_with_context};
-use crate::ty::expr_sig;
+use crate::ty::{expr_sig, implements_ord};
 use crate::{get_parent_expr_for_hir, higher};
 use rustc_ast::parser::AssocOp;
 use rustc_ast::{UnOp, ast};
@@ -27,8 +27,8 @@ pub enum Sugg<'a> {
     /// An expression that does not fit in other variants.
     MaybeParen(Cow<'a, str>),
     /// A binary operator expression, including `as`-casts and explicit type
-    /// coercion.
-    BinOp(AssocOp, Cow<'a, str>, Cow<'a, str>),
+    /// coercion and whether it is correct to invert the comparison.
+    BinOp(AssocOp, Cow<'a, str>, Cow<'a, str>, bool),
     /// A unary operator expression. This is used to sometimes represent `!`
     /// or `-`, but only if the type with and without the operator is kept identical.
     /// It means that doubling the operator can be used to remove it instead, in
@@ -47,7 +47,7 @@ impl Display for Sugg<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
         match self {
             Sugg::NonParen(s) | Sugg::MaybeParen(s) => s.fmt(f),
-            Sugg::BinOp(op, lhs, rhs) => binop_to_string(*op, lhs, rhs).fmt(f),
+            Sugg::BinOp(op, lhs, rhs, _) => binop_to_string(*op, lhs, rhs).fmt(f),
             Sugg::UnOp(op, inner) => write!(f, "{}{}", op.as_str(), inner.clone().maybe_inner_paren()),
         }
     }
@@ -137,7 +137,7 @@ impl<'a> Sugg<'a> {
             let start = range.start.map_or("".into(), |expr| get_snippet(expr.span));
             let end = range.end.map_or("".into(), |expr| get_snippet(expr.span));
 
-            return Sugg::BinOp(op, start, end);
+            return Sugg::BinOp(op, start, end, false);
         }
 
         match expr.kind {
@@ -178,19 +178,20 @@ impl<'a> Sugg<'a> {
             ) => Sugg::NonParen(get_snippet(expr.span)),
             ExprKind::DropTemps(inner) => Self::hir_from_snippet(cx, inner, get_snippet),
             ExprKind::Assign(lhs, rhs, _) => {
-                Sugg::BinOp(AssocOp::Assign, get_snippet(lhs.span), get_snippet(rhs.span))
+                Sugg::BinOp(AssocOp::Assign, get_snippet(lhs.span), get_snippet(rhs.span), false)
             },
             ExprKind::AssignOp(op, lhs, rhs) => {
-                Sugg::BinOp(AssocOp::AssignOp(op.node), get_snippet(lhs.span), get_snippet(rhs.span))
+                Sugg::BinOp(AssocOp::AssignOp(op.node), get_snippet(lhs.span), get_snippet(rhs.span), false)
             },
             ExprKind::Binary(op, lhs, rhs) => Sugg::BinOp(
                 AssocOp::Binary(op.node),
                 get_snippet(lhs.span),
                 get_snippet(rhs.span),
+                implements_ord(cx, lhs)
             ),
             ExprKind::Cast(lhs, ty) |
             //FIXME(chenyukang), remove this after type ascription is removed from AST
-            ExprKind::Type(lhs, ty) => Sugg::BinOp(AssocOp::Cast, get_snippet(lhs.span), get_snippet(ty.span)),
+            ExprKind::Type(lhs, ty) => Sugg::BinOp(AssocOp::Cast, get_snippet(lhs.span), get_snippet(ty.span), false),
 
             // FIXME(scrabsha):
             ExprKind::ViewProjection { .. } => unimplemented!(),
@@ -262,21 +263,25 @@ impl<'a> Sugg<'a> {
                 AssocOp::Range(limits),
                 lhs.as_ref().map_or("".into(), |lhs| snippet(lhs.span)),
                 rhs.as_ref().map_or("".into(), |rhs| snippet(rhs.span)),
+                false
             ),
             ast::ExprKind::Assign(ref lhs, ref rhs, _) => Sugg::BinOp(
                 AssocOp::Assign,
                 snippet(lhs.span),
                 snippet(rhs.span),
+                false
             ),
             ast::ExprKind::AssignOp(op, ref lhs, ref rhs) => Sugg::BinOp(
                 AssocOp::AssignOp(op.node),
                 snippet(lhs.span),
                 snippet(rhs.span),
+                false
             ),
             ast::ExprKind::Binary(op, ref lhs, ref rhs) => Sugg::BinOp(
                 AssocOp::Binary(op.node),
                 snippet(lhs.span),
                 snippet(rhs.span),
+                false
             ),
             ast::ExprKind::Cast(ref lhs, ref ty) |
             //FIXME(chenyukang), remove this after type ascription is removed from AST
@@ -284,6 +289,7 @@ impl<'a> Sugg<'a> {
                 AssocOp::Cast,
                 snippet(lhs.span),
                 snippet(ty.span),
+                false
             ),
 
             // FIXME(scrabsha):
@@ -378,7 +384,7 @@ impl<'a> Sugg<'a> {
                     Sugg::NonParen(format!("({sugg})").into())
                 }
             },
-            Sugg::BinOp(op, lhs, rhs) => {
+            Sugg::BinOp(op, lhs, rhs, _) => {
                 let sugg = binop_to_string(op, &lhs, &rhs);
                 Sugg::NonParen(format!("({sugg})").into())
             },
@@ -404,7 +410,7 @@ impl<'a> Sugg<'a> {
     pub fn into_string(self) -> String {
         match self {
             Sugg::NonParen(p) | Sugg::MaybeParen(p) => p.into_owned(),
-            Sugg::BinOp(b, l, r) => binop_to_string(b, &l, &r),
+            Sugg::BinOp(b, l, r, _) => binop_to_string(b, &l, &r),
             Sugg::UnOp(op, inner) => format!("{}{}", op.as_str(), inner.maybe_inner_paren()),
         }
     }
@@ -541,17 +547,17 @@ impl<'a> Not for Sugg<'a> {
         use ast::BinOpKind::{Eq, Ge, Gt, Le, Lt, Ne};
 
         match self {
-            Sugg::BinOp(op, lhs, rhs) => {
+            Sugg::BinOp(op, lhs, rhs, is_ord) => {
                 let to_op = match op {
                     Binary(Eq) => Binary(Ne),
                     Binary(Ne) => Binary(Eq),
-                    Binary(Lt) => Binary(Ge),
-                    Binary(Ge) => Binary(Lt),
-                    Binary(Gt) => Binary(Le),
-                    Binary(Le) => Binary(Gt),
-                    _ => return make_unop("!", Sugg::BinOp(op, lhs, rhs)),
+                    Binary(Lt) if is_ord => Binary(Ge),
+                    Binary(Ge) if is_ord => Binary(Lt),
+                    Binary(Gt) if is_ord => Binary(Le),
+                    Binary(Le) if is_ord => Binary(Gt),
+                    _ => return make_unop("!", Sugg::BinOp(op, lhs, rhs, is_ord)),
                 };
-                Sugg::BinOp(to_op, lhs, rhs)
+                Sugg::BinOp(to_op, lhs, rhs, is_ord)
             },
             Sugg::UnOp(UnOp::Not, expr) => *expr,
             _ => make_unop("!", self),
@@ -631,13 +637,13 @@ pub fn make_assoc(op: AssocOp, lhs: &Sugg<'_>, rhs: &Sugg<'_>) -> Sugg<'static> 
             || is_shift(other) && is_arith(op)
     }
 
-    let lhs_paren = if let Sugg::BinOp(lop, _, _) = *lhs {
+    let lhs_paren = if let Sugg::BinOp(lop, _, _, _) = *lhs {
         needs_paren(op, lop, Associativity::Left)
     } else {
         false
     };
 
-    let rhs_paren = if let Sugg::BinOp(rop, _, _) = *rhs {
+    let rhs_paren = if let Sugg::BinOp(rop, _, _, _) = *rhs {
         needs_paren(op, rop, Associativity::Right)
     } else {
         false
@@ -645,7 +651,7 @@ pub fn make_assoc(op: AssocOp, lhs: &Sugg<'_>, rhs: &Sugg<'_>) -> Sugg<'static> 
 
     let lhs = ParenHelper::new(lhs_paren, lhs).to_string();
     let rhs = ParenHelper::new(rhs_paren, rhs).to_string();
-    Sugg::BinOp(op, lhs.into(), rhs.into())
+    Sugg::BinOp(op, lhs.into(), rhs.into(), false)
 }
 
 /// Convenience wrapper around `make_assoc` and `AssocOp::Binary`.
@@ -1126,10 +1132,15 @@ mod test {
 
     #[test]
     fn binop_maybe_paren() {
-        let sugg = Sugg::BinOp(AssocOp::Binary(ast::BinOpKind::Add), "1".into(), "1".into());
+        let sugg = Sugg::BinOp(AssocOp::Binary(ast::BinOpKind::Add), "1".into(), "1".into(), false);
         assert_eq!("(1 + 1)", sugg.maybe_paren().to_string());
 
-        let sugg = Sugg::BinOp(AssocOp::Binary(ast::BinOpKind::Add), "(1 + 1)".into(), "(1 + 1)".into());
+        let sugg = Sugg::BinOp(
+            AssocOp::Binary(ast::BinOpKind::Add),
+            "(1 + 1)".into(),
+            "(1 + 1)".into(),
+            false,
+        );
         assert_eq!("((1 + 1) + (1 + 1))", sugg.maybe_paren().to_string());
     }
 
@@ -1147,7 +1158,7 @@ mod test {
         use ast::BinOpKind::{Add, And, Eq, Ge, Gt, Le, Lt, Ne, Or};
 
         fn test_not(op: AssocOp, correct: &str) {
-            let sugg = Sugg::BinOp(op, "x".into(), "y".into());
+            let sugg = Sugg::BinOp(op, "x".into(), "y".into(), false);
             assert_eq!((!sugg).to_string(), correct);
         }
 
