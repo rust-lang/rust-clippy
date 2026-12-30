@@ -1158,7 +1158,7 @@ mod test {
         use ast::BinOpKind::{Add, And, Eq, Ge, Gt, Le, Lt, Ne, Or};
 
         fn test_not(op: AssocOp, correct: &str) {
-            let sugg = Sugg::BinOp(op, "x".into(), "y".into(), false);
+            let sugg = Sugg::BinOp(op, "x".into(), "y".into(), true);
             assert_eq!((!sugg).to_string(), correct);
         }
 
@@ -1174,5 +1174,9 @@ mod test {
         test_not(AssocOp::Binary(Add), "!(x + y)");
         test_not(AssocOp::Binary(And), "!(x && y)");
         test_not(AssocOp::Binary(Or), "!(x || y)");
+
+        // Without `Ord`, don't flip.
+        let sugg = Sugg::BinOp(AssocOp::Binary(Lt), "x".into(), "y".into(), false);
+        assert_eq!((!sugg).to_string(), "!(x < y)");
     }
 }
