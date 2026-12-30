@@ -1,11 +1,11 @@
 use clippy_utils::diagnostics::span_lint_and_sugg;
 use clippy_utils::sugg::Sugg;
-use clippy_utils::ty::implements_trait;
+use clippy_utils::ty::implements_ord;
 use clippy_utils::{SpanlessEq, if_sequence, is_else_clause, is_in_const_context};
 use rustc_errors::Applicability;
 use rustc_hir::{BinOpKind, Expr, ExprKind};
 use rustc_lint::{LateContext, LateLintPass, declare_lint_pass};
-use rustc_span::{SyntaxContext, sym};
+use rustc_span::SyntaxContext;
 
 declare_clippy_lint! {
     /// ### What it does
@@ -109,11 +109,7 @@ impl<'tcx> LateLintPass<'tcx> for ComparisonChain {
                 }
 
                 // Check that the type being compared implements `core::cmp::Ord`
-                let ty = cx.typeck_results().expr_ty(lhs1);
-                let is_ord = cx
-                    .tcx
-                    .get_diagnostic_item(sym::Ord)
-                    .is_some_and(|id| implements_trait(cx, ty, id, &[]));
+                let is_ord = implements_ord(cx, lhs1);
 
                 if !is_ord {
                     return;

@@ -1,8 +1,7 @@
 use clippy_utils::diagnostics::span_lint;
-use clippy_utils::ty::implements_trait;
+use clippy_utils::ty::{implements_ord, implements_trait};
 use rustc_hir::{BinOpKind, Expr, ExprKind, UnOp};
 use rustc_lint::{LateContext, LateLintPass, LintContext as _, declare_lint_pass};
-use rustc_span::sym;
 
 declare_clippy_lint! {
     /// ### What it does
@@ -48,15 +47,9 @@ impl<'tcx> LateLintPass<'tcx> for NoNegCompOpForPartialOrd {
             && let BinOpKind::Le | BinOpKind::Ge | BinOpKind::Lt | BinOpKind::Gt = op.node
             && !expr.span.in_external_macro(cx.sess().source_map())
         {
-            let ty = cx.typeck_results().expr_ty(left);
+            let implements_ord = implements_ord(cx, left);
 
-            let implements_ord = {
-                if let Some(id) = cx.tcx.get_diagnostic_item(sym::Ord) {
-                    implements_trait(cx, ty, id, &[])
-                } else {
-                    return;
-                }
-            };
+            let ty = cx.typeck_results().expr_ty(left);
 
             let implements_partial_ord = {
                 if let Some(id) = cx.tcx.lang_items().partial_ord_trait() {
