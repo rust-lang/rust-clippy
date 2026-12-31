@@ -3,8 +3,8 @@ use itertools::Itertools as _;
 use rustc_ast::token::{CommentKind, DocFragmentKind};
 use rustc_errors::{Applicability, Diag};
 use rustc_lint::LateContext;
-use rustc_resolve::rustdoc::{DocFragment, add_doc_fragment};
-use rustc_span::BytePos;
+use rustc_resolve::rustdoc::DocFragment;
+use rustc_span::{BytePos, sym};
 use std::ops::Range;
 
 use super::{DOC_LAZY_CONTINUATION, DOC_OVERINDENTED_LIST_ITEMS, Fragments};
@@ -193,9 +193,129 @@ fn note_comment_marker_indent_inner(fragment: &DocFragment, comment_kind: Commen
 }
 
 fn find_fragment<'a>(fragments: &Fragments<'a>, start: usize) -> Option<&'a DocFragment> {
-    let mut checking_buffer = String::new();
-    fragments.fragments.iter().find(|fragment| {
-        add_doc_fragment(&mut checking_buffer, fragment);
-        start < checking_buffer.len()
+    let mut checking_offset = 0;
+
+    // most of the logic in here is copied from
+    // https://doc.rust-lang.org/1.101.0/nightly-rustc/src/rustc_resolve/rustdoc.rs.html#183-200
+    fragments.fragments.iter().find(|frag| {
+        if frag.doc == sym::empty {
+            checking_offset += 1; // newline
+        } else {
+            let s = frag.doc.as_str();
+            let mut iter = s.lines();
+            for line in &mut iter {
+                if line.chars().any(|c| !c.is_whitespace()) {
+                    assert!(line.len() >= frag.indent);
+                    checking_offset += line.len() - frag.indent;
+                } else {
+                    checking_offset += line.len();
+                }
+                checking_offset += 1; // newline
+            }
+        }
+        start < checking_offset
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustc_ast::ast::AttrStyle;
+    use rustc_ast::token::{CommentKind, DocFragmentKind};
+    use rustc_resolve::rustdoc::{DocFragment, add_doc_fragment, unindent_doc_fragments};
+    use rustc_span::{Span, Symbol};
+    #[test]
+    fn find_fragment_add_doc_fragment_line() {
+        fn make_fragments<'a>(
+            docs: &'_ [&'_ str],
+            owned_doc: &'a mut String,
+            owned_fragments: &'a mut Vec<DocFragment>,
+        ) -> Fragments<'a> {
+            owned_doc.clear();
+            owned_fragments.clear();
+            for doc in docs {
+                owned_fragments.push(DocFragment {
+                    span: Span::default(),
+                    item_id: None,
+                    doc: Symbol::intern(doc),
+                    kind: DocFragmentKind::Sugared(CommentKind::Line),
+                    indent: 0,
+                    from_expansion: false,
+                    style: AttrStyle::Inner,
+                });
+            }
+            unindent_doc_fragments(owned_fragments);
+            for fragment in &*owned_fragments {
+                add_doc_fragment(owned_doc, fragment);
+            }
+            Fragments {
+                doc: &*owned_doc,
+                fragments: &*owned_fragments,
+            }
+        }
+
+        fn find_fragment_using_add_doc_fragment<'a>(
+            fragments: &Fragments<'a>,
+            start: usize,
+        ) -> Option<&'a DocFragment> {
+            let mut checking_buffer = String::new();
+            fragments.fragments.iter().find(|fragment| {
+                add_doc_fragment(&mut checking_buffer, fragment);
+                start < checking_buffer.len()
+            })
+        }
+
+        rustc_span::create_session_if_not_set_then(rustc_span::edition::DEFAULT_EDITION, |_| {
+            let mut owned_doc = String::new();
+            let mut owned_fragments = Vec::new();
+            let fragments1 = make_fragments(&[" - foo", "   bar"], &mut owned_doc, &mut owned_fragments);
+
+            let mut owned_doc = String::new();
+            let mut owned_fragments = Vec::new();
+            let fragments2 = make_fragments(
+                &["- foo", "  bar", "    bar", " bar"],
+                &mut owned_doc,
+                &mut owned_fragments,
+            );
+
+            let mut owned_doc = String::new();
+            let mut owned_fragments = Vec::new();
+            let fragments3 = make_fragments(
+                &["  - foo", "   bar", "    ", "     bar"],
+                &mut owned_doc,
+                &mut owned_fragments,
+            );
+
+            let mut owned_doc = String::new();
+            let mut owned_fragments = Vec::new();
+            let fragments4 = make_fragments(
+                &["  - foo", "   bar", "", "     bar"],
+                &mut owned_doc,
+                &mut owned_fragments,
+            );
+
+            for n in 0..64 {
+                assert_eq!(
+                    find_fragment_using_add_doc_fragment(&fragments1, n),
+                    find_fragment(&fragments1, n),
+                    "failed on n in fragments1 {n}",
+                );
+                assert_eq!(
+                    find_fragment_using_add_doc_fragment(&fragments2, n),
+                    find_fragment(&fragments2, n),
+                    "failed on n in fragments2 {n}",
+                );
+                assert_eq!(
+                    find_fragment_using_add_doc_fragment(&fragments3, n),
+                    find_fragment(&fragments3, n),
+                    "failed on n in fragments3 {n}",
+                );
+                assert_eq!(
+                    find_fragment_using_add_doc_fragment(&fragments4, n),
+                    find_fragment(&fragments4, n),
+                    "failed on n in fragments4 {n}",
+                );
+            }
+        });
+    }
 }
