@@ -259,4 +259,20 @@ fn issue_15807() {
     let _ = copyable_res;
 }
 
+// The lint must not fire when there is a refutable subpattern inside the `Some` arm for match and if-let expressions.
+fn refutable_subpatterns(input: Option<&str>) -> String {
+    let kind = match input {
+        Some(kind @ ("array<text>" | "array<real>")) => kind,
+        _ => "array",
+    };
+
+    let shell = if let Some(kind @ ("array<text>" | "array<real>")) = input {
+        kind
+    } else {
+        "array"
+    };
+
+    format!("{} {}", kind, shell)
+}
+
 fn main() {}
