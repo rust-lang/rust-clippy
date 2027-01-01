@@ -69,26 +69,15 @@ pub(crate) fn check<'tcx>(
         && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
             || is_expr_used_with_type_annotation(cx, expr))
     {
-        let right_eval = eval_ctxt.eval_local(right, ctxt).map(Constant::peel_refs);
-        // Closure for lazy evaluation
-        let left_eval = || eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs);
-
         let is_redundant = |op: BinOpKind, neutral_candidate: Option<&Constant>, ty: Ty<'_>| -> bool {
             let Some(candidate) = neutral_candidate else {
                 return false;
             };
             match op {
-                BinOpKind::Add => matches!(candidate, Constant::Int(0)),
+                BinOpKind::Add | BinOpKind::Shl => matches!(candidate, Constant::Int(0)),
                 BinOpKind::Mul | BinOpKind::Div => matches!(candidate, Constant::Int(1)),
                 BinOpKind::Shr | BinOpKind::Sub => {
                     matches!(candidate, Constant::Int(0))
-                },
-                BinOpKind::Shl => {
-                    // `1 << 0` is a common pattern in bit manipulation code.
-                    //
-                    // Because `Shl` is not commutative, we assume here that `neutral_candidate`
-                    // comes from the right side.
-                    matches!(candidate, Constant::Int(0)) && !matches!(left_eval(), Some(Constant::Int(1)))
                 },
                 BinOpKind::BitOr | BinOpKind::BitXor => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
                 BinOpKind::BitAnd => match (candidate, ty.kind()) {
@@ -101,15 +90,31 @@ pub(crate) fn check<'tcx>(
             }
         };
 
-        let meaningful_side = if is_redundant(op, right_eval.as_ref(), right_ty) {
-            left
-        } else if is_commutative && is_redundant(op, left_eval().as_ref(), left_ty) {
-            right
-        } else {
-            return;
-        };
-
-        suggest_simplification(meaningful_side);
+        if is_redundant(
+            op,
+            eval_ctxt.eval_local(right, ctxt).map(Constant::peel_refs).as_ref(),
+            right_ty,
+        ) && !(
+            // `1 << 0` is a common pattern in bit manipulation code.
+            //
+            // Because `Shl` is not commutative, we assume here that `neutral_candidate`
+            // comes from the right side.
+            op == BinOpKind::Shl
+                && matches!(
+                    eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
+                    Some(Constant::Int(1))
+                )
+        ) {
+            suggest_simplification(left);
+        } else if is_commutative
+            && is_redundant(
+                op,
+                eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs).as_ref(),
+                left_ty,
+            )
+        {
+            suggest_simplification(right);
+        }
     }
 }
 
