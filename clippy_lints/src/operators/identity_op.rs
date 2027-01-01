@@ -18,6 +18,23 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
+    let ctxt = expr.span.ctxt();
+    let eval_ctxt = ConstEvalCtxt::new(cx);
+    let suggest_simplification = |side| {
+        // We need to know whether a ref is coerced to a value
+        // if a ref is coerced, then the suggested lint must deref it
+        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
+        // we do this by checking the _kind_ of the type of the expression
+        // if it's a ref, we then check whether it is erased, and that's it.
+        let peeled = peel_hir_expr_refs(side).0;
+        let is_coerced = match cx.typeck_results().expr_ty(peeled).kind() {
+            ty::Ref(r, ..) => r.is_erased(),
+            _ => false,
+        };
+        let needs_paren = needs_parenthesis(cx, expr, side);
+        span_ineffective_operation(cx, expr.span, peeled.span, needs_paren, is_coerced);
+    };
+
     // The operations in this function are ordered roughly in cheapest to most expensive, this is so we can early return
     // before the expensive checks when possible. This means operations are matched in two different places. Update with
     // care.
@@ -26,11 +43,22 @@ pub(crate) fn check<'tcx>(
     // returning.
     let is_commutative = match op {
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Mul | BinOpKind::BitAnd => true,
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub | BinOpKind::Div | BinOpKind::Rem => false,
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub | BinOpKind::Div => false,
+        BinOpKind::Rem => {
+            match (
+                eval_ctxt.eval_full_int(left, ctxt),
+                eval_ctxt.eval_full_int(right, ctxt),
+            ) {
+                (Some(FullInt::S(lv)), Some(FullInt::S(rv))) if lv.unsigned_abs() < rv.unsigned_abs() => {
+                    suggest_simplification(left);
+                },
+                (Some(FullInt::U(lv)), Some(FullInt::U(rv))) if lv < rv => suggest_simplification(left),
+                _ => {},
+            }
+            return;
+        },
         _ => return,
     };
-
-    let ctxt = expr.span.ctxt();
 
     let right_ty = cx.typeck_results().expr_ty(right).peel_refs();
     if matches!(right_ty.kind(), ty::Int(_) | ty::Uint(_) | ty::Bool)
@@ -41,9 +69,9 @@ pub(crate) fn check<'tcx>(
         && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
             || is_expr_used_with_type_annotation(cx, expr))
     {
-        let right_eval = ConstEvalCtxt::new(cx).eval_local(right, ctxt).map(Constant::peel_refs);
+        let right_eval = eval_ctxt.eval_local(right, ctxt).map(Constant::peel_refs);
         // Closure for lazy evaluation
-        let left_eval = || ConstEvalCtxt::new(cx).eval_local(left, ctxt).map(Constant::peel_refs);
+        let left_eval = || eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs);
 
         let is_redundant = |op: BinOpKind, neutral_candidate: Option<&Constant>, ty: Ty<'_>| -> bool {
             let Some(candidate) = neutral_candidate else {
@@ -69,14 +97,6 @@ pub(crate) fn check<'tcx>(
                     (Constant::Int(value), ty::Uint(unsigned)) => *value == clip(cx.tcx, !0, unsigned),
                     _ => false,
                 },
-                BinOpKind::Rem => {
-                    let ecx = ConstEvalCtxt::new(cx);
-                    match (ecx.eval_full_int(left, ctxt), ecx.eval_full_int(right, ctxt)) {
-                        (Some(FullInt::S(lv)), Some(FullInt::S(rv))) => lv.unsigned_abs() < rv.unsigned_abs(),
-                        (Some(FullInt::U(lv)), Some(FullInt::U(rv))) => lv < rv,
-                        _ => false,
-                    }
-                },
                 _ => false,
             }
         };
@@ -89,18 +109,7 @@ pub(crate) fn check<'tcx>(
             return;
         };
 
-        // We need to know whether a ref is coerced to a value
-        // if a ref is coerced, then the suggested lint must deref it
-        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
-        // we do this by checking the _kind_ of the type of the expression
-        // if it's a ref, we then check whether it is erased, and that's it.
-        let peeled = peel_hir_expr_refs(meaningful_side).0;
-        let is_coerced = match cx.typeck_results().expr_ty(peeled).kind() {
-            ty::Ref(r, ..) => r.is_erased(),
-            _ => false,
-        };
-        let needs_paren = needs_parenthesis(cx, expr, meaningful_side);
-        span_ineffective_operation(cx, expr.span, peeled.span, needs_paren, is_coerced);
+        suggest_simplification(meaningful_side);
     }
 }
 
