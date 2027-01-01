@@ -20,7 +20,7 @@ use clippy_utils::msrvs::Msrv;
 use clippy_utils::sugg::Sugg;
 use rustc_errors::Applicability;
 use rustc_hir::{Expr, ExprKind, QPath};
-use rustc_lint::{LateContext, LateLintPass, LintContext, impl_lint_pass};
+use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
 use rustc_middle::ty::{self, Ty};
 use rustc_span::symbol::sym;
 
@@ -522,10 +522,6 @@ impl Transmute {
 }
 impl<'tcx> LateLintPass<'tcx> for Transmute {
     fn check_expr(&mut self, cx: &LateContext<'tcx>, e: &'tcx Expr<'_>) {
-        // skip transmutes expanded from external macros since users can't modify them
-        if e.span.in_external_macro(cx.sess().source_map()) {
-            return;
-        }
         if let ExprKind::Call(path_expr, [arg]) = e.kind
             && let ExprKind::Path(QPath::Resolved(None, path)) = path_expr.kind
             && let Some(def_id) = path.res.opt_def_id()

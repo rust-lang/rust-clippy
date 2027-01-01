@@ -19,6 +19,10 @@ pub(super) fn check<'tcx>(
     to_ty: Ty<'tcx>,
     arg: &'tcx Expr<'_>,
 ) -> bool {
+    if e.span.in_external_macro(cx.tcx.sess.source_map()) {
+        return false;
+    }
+
     use CastKind::{AddrPtrCast, ArrayPtrCast, FnPtrAddrCast, FnPtrPtrCast, PtrAddrCast, PtrPtrCast};
     let mut app = Applicability::MachineApplicable;
     let mut sugg = match check_cast(cx.tcx, cx.param_env, e, from_ty, to_ty) {
