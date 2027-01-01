@@ -7,7 +7,7 @@ use rustc_hir::def::{DefKind, Res};
 use rustc_hir::{BinOpKind, Expr, ExprKind, Node, Path, QPath};
 use rustc_lint::LateContext;
 use rustc_middle::ty::{self, Ty};
-use rustc_span::{Span, kw};
+use rustc_span::kw;
 
 use super::IDENTITY_OP;
 
@@ -18,8 +18,6 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    let ctxt = expr.span.ctxt();
-    let eval_ctxt = ConstEvalCtxt::new(cx);
     let suggest_simplification = |side| {
         // We need to know whether a ref is coerced to a value
         // if a ref is coerced, then the suggested lint must deref it
@@ -32,18 +30,46 @@ pub(crate) fn check<'tcx>(
             _ => false,
         };
         let needs_paren = needs_parenthesis(cx, expr, side);
-        span_ineffective_operation(cx, expr.span, peeled.span, needs_paren, is_coerced);
+        let span = expr.span;
+        let arg = peeled.span;
+        let mut applicability = Applicability::MachineApplicable;
+        let expr_snippet = snippet_with_applicability(cx, arg, "..", &mut applicability);
+        let expr_snippet = if is_coerced {
+            format!("*{expr_snippet}")
+        } else {
+            expr_snippet.into_owned()
+        };
+        let suggestion = if needs_paren {
+            format!("({expr_snippet})")
+        } else {
+            expr_snippet
+        };
+        span_lint_and_sugg(
+            cx,
+            IDENTITY_OP,
+            span,
+            "this operation has no effect",
+            "consider reducing it to",
+            suggestion,
+            applicability,
+        );
     };
+
+    let ctxt = expr.span.ctxt();
+    let eval_ctxt = ConstEvalCtxt::new(cx);
 
     // The operations in this function are ordered roughly in cheapest to most expensive, this is so we can early return
     // before the expensive checks when possible. This means operations are matched in two different places. Update with
     // care.
-
+    //
     // Double dutty as a flag for if we check for identity values on the right side and early
     // returning.
-    let is_commutative = match op {
-        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor | BinOpKind::Mul | BinOpKind::BitAnd => true,
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub | BinOpKind::Div => false,
+    let (is_commutative, identity_bit_repr) = match op {
+        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::AllZeroes),
+        BinOpKind::Mul => (true, IdentityBitRepr::One),
+        BinOpKind::Div => (false, IdentityBitRepr::One),
+        BinOpKind::BitAnd => (true, IdentityBitRepr::AllOnes),
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::AllZeroes),
         BinOpKind::Rem => {
             match (
                 eval_ctxt.eval_full_int(left, ctxt),
@@ -69,52 +95,48 @@ pub(crate) fn check<'tcx>(
         && (!is_assoc_fn_without_type_instance(cx, left) && !is_assoc_fn_without_type_instance(cx, right)
             || is_expr_used_with_type_annotation(cx, expr))
     {
-        let is_redundant = |op: BinOpKind, neutral_candidate: Option<&Constant>, ty: Ty<'_>| -> bool {
-            let Some(candidate) = neutral_candidate else {
-                return false;
-            };
-            match op {
-                BinOpKind::Add | BinOpKind::Shl => matches!(candidate, Constant::Int(0)),
-                BinOpKind::Mul | BinOpKind::Div => matches!(candidate, Constant::Int(1)),
-                BinOpKind::Shr | BinOpKind::Sub => {
-                    matches!(candidate, Constant::Int(0))
-                },
-                BinOpKind::BitOr | BinOpKind::BitXor => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
-                BinOpKind::BitAnd => match (candidate, ty.kind()) {
-                    (Constant::Bool(true), _) => true,
-                    (Constant::Int(value), ty::Int(signed)) => *value == unsext(cx.tcx, -1_i128, signed),
-                    (Constant::Int(value), ty::Uint(unsigned)) => *value == clip(cx.tcx, !0, unsigned),
-                    _ => false,
-                },
-                _ => false,
-            }
-        };
-
-        if is_redundant(
-            op,
-            eval_ctxt.eval_local(right, ctxt).map(Constant::peel_refs).as_ref(),
-            right_ty,
-        ) && !(
-            // `1 << 0` is a common pattern in bit manipulation code.
-            //
-            // Because `Shl` is not commutative, we assume here that `neutral_candidate`
-            // comes from the right side.
-            op == BinOpKind::Shl
-                && matches!(
-                    eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
-                    Some(Constant::Int(1))
-                )
-        ) {
+        if let Some(right_eval) = eval_ctxt.eval_local(right, ctxt)
+            && is_redundant(right_eval, identity_bit_repr, right_ty, cx)
+            && !(
+                // `1 << 0` is a common pattern in bit manipulation code.
+                //
+                // Because `Shl` is not commutative, we assume here that `neutral_candidate`
+                // comes from the right side.
+                op == BinOpKind::Shl
+                    && matches!(
+                        eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
+                        Some(Constant::Int(1))
+                    )
+            )
+        {
             suggest_simplification(left);
         } else if is_commutative
-            && is_redundant(
-                op,
-                eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs).as_ref(),
-                left_ty,
-            )
+            && let Some(left_eval) = eval_ctxt.eval_local(left, ctxt)
+            && is_redundant(left_eval, identity_bit_repr, left_ty, cx)
         {
             suggest_simplification(right);
         }
+    }
+}
+
+#[derive(Copy, Clone)]
+enum IdentityBitRepr {
+    AllZeroes,
+    AllOnes,
+    One,
+}
+
+fn is_redundant(candidate: Constant, identity_bit_repr: IdentityBitRepr, ty: Ty<'_>, cx: &LateContext<'_>) -> bool {
+    let candidate = candidate.peel_refs();
+    match identity_bit_repr {
+        IdentityBitRepr::AllZeroes => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
+        IdentityBitRepr::AllOnes => match (candidate, ty.kind()) {
+            (Constant::Bool(true), _) => true,
+            (Constant::Int(value), ty::Int(signed)) => value == unsext(cx.tcx, -1_i128, signed),
+            (Constant::Int(value), ty::Uint(unsigned)) => value == clip(cx.tcx, !0, unsigned),
+            _ => false,
+        },
+        IdentityBitRepr::One => matches!(candidate, Constant::Int(1) | Constant::Bool(true)),
     }
 }
 
@@ -178,37 +200,6 @@ fn needs_parenthesis(cx: &LateContext<'_>, binary: &Expr<'_>, child: &Expr<'_>) 
         },
     }
     true
-}
-
-fn span_ineffective_operation(
-    cx: &LateContext<'_>,
-    span: Span,
-    arg: Span,
-    needs_parens: bool,
-    is_ref_coerced_to_val: bool,
-) {
-    let mut applicability = Applicability::MachineApplicable;
-    let expr_snippet = snippet_with_applicability(cx, arg, "..", &mut applicability);
-    let expr_snippet = if is_ref_coerced_to_val {
-        format!("*{expr_snippet}")
-    } else {
-        expr_snippet.into_owned()
-    };
-    let suggestion = if needs_parens {
-        format!("({expr_snippet})")
-    } else {
-        expr_snippet
-    };
-
-    span_lint_and_sugg(
-        cx,
-        IDENTITY_OP,
-        span,
-        "this operation has no effect",
-        "consider reducing it to",
-        suggestion,
-        applicability,
-    );
 }
 
 fn is_expr_used_with_type_annotation<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'tcx>) -> bool {
