@@ -17,6 +17,11 @@ pub(super) fn check<'tcx>(
     arg: sugg::Sugg<'_>,
     msrv: Msrv,
 ) -> bool {
+    // skip transmutes expanded from external macros since users can't modify them
+    if e.span.in_external_macro(cx.tcx.sess.source_map()) {
+        return false;
+    }
+
     match (from_ty.kind(), to_ty.kind()) {
         (ty::RawPtr(from_pointee_ty, from_mutbl), ty::RawPtr(to_pointee_ty, to_mutbl)) => {
             span_lint_and_then(

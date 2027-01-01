@@ -1,5 +1,7 @@
+//@aux-build:transmute_ext_macro.rs
 #![warn(clippy::transmute_ptr_to_ptr)]
 
+extern crate transmute_ext_macro;
 use std::mem::transmute;
 
 // Make sure we can modify lifetimes, which is one of the recommended uses
@@ -137,6 +139,10 @@ fn msrv_1_65(ptr: *const u8, mut_ptr: *mut u8) {
         let _: *const u8 = mut_ptr.cast_const();
         //~^ transmute_ptr_to_ptr
     }
+}
+
+fn issue_18299(x: *const u32) -> *const i32 {
+    transmute_ext_macro::cast_ptr!(x)
 }
 
 fn main() {}

@@ -20,6 +20,11 @@ pub(super) fn check<'tcx>(
     arg: &'tcx Expr<'_>,
 ) -> bool {
     use CastKind::{AddrPtrCast, ArrayPtrCast, FnPtrAddrCast, FnPtrPtrCast, PtrAddrCast, PtrPtrCast};
+
+    if e.span.in_external_macro(cx.tcx.sess.source_map()) {
+        return false;
+    }
+
     let mut app = Applicability::MachineApplicable;
     let mut sugg = match check_cast(cx.tcx, cx.param_env, e, from_ty, to_ty) {
         // Under constant evaluation, pointer -> integer casts are **undefined behavior**.
