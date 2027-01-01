@@ -55,5 +55,29 @@ error: can be more succinctly written as a byte str
 LL |     takes_array_ref_ref(&&[b'a', b'b']);
    |                          ^^^^^^^^^^^^^ help: try: `b"ab"`
 
-error: aborting due to 9 previous errors
+error: can be more succinctly written as a byte str
+  --> tests/ui/byte_char_slices.rs:55:31
+   |
+LL |     let mut snippet: Vec<_> = [b'1'].into_iter().collect();
+   |                               ^^^^^^ help: try: `(*b"1")`
+
+error: can be more succinctly written as a byte str
+  --> tests/ui/byte_char_slices.rs:58:13
+   |
+LL |     let _ = [b'a'][0];
+   |             ^^^^^^ help: try: `(*b"a")`
+
+error: can be more succinctly written as a byte str
+  --> tests/ui/byte_char_slices.rs:62:14
+   |
+LL |     v.extend([b'a']);
+   |              ^^^^^^ help: try: `*b"a"`
+
+error: can be more succinctly written as a byte str
+  --> tests/ui/byte_char_slices.rs:65:22
+   |
+LL |     let _: [u8; 1] = [b'a'];
+   |                      ^^^^^^ help: try: `*b"a"`
+
+error: aborting due to 13 previous errors
 

@@ -49,3 +49,19 @@ fn issue16759(bytes: [u32; 3]) {
     takes_array_ref_ref(&&[b'a', b'b']);
     //~^ byte_char_slices
 }
+
+// https://github.com/rust-lang/rust-clippy/issues/18195
+fn with_paren() {
+    let mut snippet: Vec<_> = [b'1'].into_iter().collect();
+    //~^ byte_char_slices
+
+    let _ = [b'a'][0];
+    //~^ byte_char_slices
+
+    let mut v = Vec::new();
+    v.extend([b'a']);
+    //~^ byte_char_slices
+
+    let _: [u8; 1] = [b'a'];
+    //~^ byte_char_slices
+}
