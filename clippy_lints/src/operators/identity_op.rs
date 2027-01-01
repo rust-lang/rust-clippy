@@ -58,12 +58,6 @@ pub(crate) fn check<'tcx>(
     let ctxt = expr.span.ctxt();
     let eval_ctxt = ConstEvalCtxt::new(cx);
 
-    // The operations in this function are ordered roughly in cheapest to most expensive, this is so we can early return
-    // before the expensive checks when possible. This means operations are matched in two different places. Update with
-    // care.
-    //
-    // Double dutty as a flag for if we check for identity values on the right side and early
-    // returning.
     let (is_commutative, identity_bit_repr) = match op {
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::AllZeroes),
         BinOpKind::Mul => (true, IdentityBitRepr::One),
@@ -71,6 +65,7 @@ pub(crate) fn check<'tcx>(
         BinOpKind::BitAnd => (true, IdentityBitRepr::AllOnes),
         BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::AllZeroes),
         BinOpKind::Rem => {
+            // Shares almost nothing with the other cases, so we deal with it and early return.
             match (
                 eval_ctxt.eval_full_int(left, ctxt),
                 eval_ctxt.eval_full_int(right, ctxt),
