@@ -61,9 +61,9 @@ pub(crate) fn check<'tcx>(
     let (is_commutative, identity_bit_repr) = match op {
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::AllZeroes),
         BinOpKind::Mul => (true, IdentityBitRepr::One),
-        BinOpKind::Div => (false, IdentityBitRepr::One),
         BinOpKind::BitAnd => (true, IdentityBitRepr::AllOnes),
         BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::AllZeroes),
+        BinOpKind::Div => (false, IdentityBitRepr::One),
         BinOpKind::Rem => {
             // Shares almost nothing with the other cases, so we deal with it and early return.
             match (
@@ -114,24 +114,26 @@ pub(crate) fn check<'tcx>(
     }
 }
 
+/// The bit representation of a constant that is an identity of a [`BinOpKind`].
 #[derive(Copy, Clone)]
 enum IdentityBitRepr {
     AllZeroes,
-    AllOnes,
     One,
+    AllOnes,
 }
 
+/// Checks if a [`Constant`] matches the [`IdentityBitRepr`].
 fn is_redundant(candidate: Constant, identity_bit_repr: IdentityBitRepr, ty: Ty<'_>, cx: &LateContext<'_>) -> bool {
     let candidate = candidate.peel_refs();
     match identity_bit_repr {
         IdentityBitRepr::AllZeroes => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
+        IdentityBitRepr::One => matches!(candidate, Constant::Int(1) | Constant::Bool(true)),
         IdentityBitRepr::AllOnes => match (candidate, ty.kind()) {
             (Constant::Bool(true), _) => true,
             (Constant::Int(value), ty::Int(signed)) => value == unsext(cx.tcx, -1_i128, signed),
             (Constant::Int(value), ty::Uint(unsigned)) => value == clip(cx.tcx, !0, unsigned),
             _ => false,
         },
-        IdentityBitRepr::One => matches!(candidate, Constant::Int(1) | Constant::Bool(true)),
     }
 }
 
