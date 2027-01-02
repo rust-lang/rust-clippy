@@ -25,8 +25,18 @@ pub(crate) fn check<'tcx>(
         BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, Identity::Zero),
         BinOpKind::Mul => (true, Identity::One),
         BinOpKind::BitAnd => (true, Identity::BitwiseAllOnes),
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, Identity::Zero),
+        BinOpKind::Shr | BinOpKind::Sub => (false, Identity::Zero),
         BinOpKind::Div => (false, Identity::One),
+        BinOpKind::Shl => {
+            // `1 << 0` is a common pattern in bit manipulation code. So we don't lint it.
+            if matches!(
+                eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
+                Some(Constant::Int(1))
+            ) {
+                return;
+            }
+            (false, Identity::Zero)
+        },
         BinOpKind::Rem => {
             // Shares almost nothing with the other cases, so we deal with it and early return.
             match (
@@ -56,18 +66,6 @@ pub(crate) fn check<'tcx>(
         if let Some(right_eval) = eval_ctxt.eval_local(right, ctxt)
             && is_redundant(cx, right_eval, identity_bit_repr, right_ty)
         {
-            // `1 << 0` is a common pattern in bit manipulation code.
-            //
-            // Because `Shl` is not commutative, we assume here that `neutral_candidate`
-            // comes from the right side.
-            if op == BinOpKind::Shl
-                && matches!(
-                    eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
-                    Some(Constant::Int(1))
-                )
-            {
-                return;
-            }
             suggest_simplification(cx, expr, left);
         } else if is_commutative
             && let Some(left_eval) = eval_ctxt.eval_local(left, ctxt)
@@ -88,6 +86,7 @@ enum Identity {
     /// `0b11...1` for integers, `true` for bools.
     BitwiseAllOnes,
 }
+
 fn suggest_simplification<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'_>, side: &Expr<'_>) {
     // We need to know whether a ref is coerced to a value
     // if a ref is coerced, then the suggested lint must deref it
