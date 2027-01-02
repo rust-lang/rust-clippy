@@ -1,6 +1,7 @@
 use super::implicit_clone::is_clone_like;
 use super::unnecessary_iter_cloned::{self, is_into_iter};
 use clippy_utils::diagnostics::{span_lint_and_sugg, span_lint_and_then, span_lint_hir_and_then};
+use clippy_utils::eager_or_lazy::switch_to_eager_eval;
 use clippy_utils::msrvs::{self, Msrv};
 use clippy_utils::res::MaybeDef as _;
 use clippy_utils::source::{SpanExt as _, snippet, snippet_with_context};
@@ -56,7 +57,7 @@ pub fn check<'tcx>(
             _ => false,
         };
 
-        if recv && res.expr_ty(str_receiver).is_imm_ref_str() {
+        if recv && res.expr_ty(str_receiver).is_imm_ref_str() && switch_to_eager_eval(cx, str_receiver) {
             let receiver_snippet = if let Some(i) = rustc_span::sym::ascii_letter_digit('i') {
                 let name = if clippy_utils::contains_name(i, str_receiver, cx) {
                     "j"

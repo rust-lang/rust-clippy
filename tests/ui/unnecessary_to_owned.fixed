@@ -699,3 +699,13 @@ fn vec_contains_cloned() {
     let _ = Vec::new().iter().any(|i: &String| i == "str");
     //~^ unnecessary_to_owned
 }
+
+fn issue_18294() {
+    let choices = ["red".to_string(), "green".to_string()];
+    let mut words = "green blue".split_whitespace();
+    let _ = choices.contains(&words.next().unwrap().to_string());
+
+    let keys = ["green", "blue"];
+    let mut indices = 0..keys.len();
+    let _ = choices.contains(&keys[indices.next().unwrap()].to_string());
+}
