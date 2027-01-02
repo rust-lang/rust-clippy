@@ -19,7 +19,7 @@ declare_clippy_lint! {
     /// Checks for instances where a `std::time::Duration` is constructed using a smaller time unit
     /// when the value could be expressed more clearly using a larger unit.
     ///
-    /// For literal values that would convert to 10 or fewer of the larger unit,
+    /// For literal values that would convert to 10 or fewer of the larger unit (by default),
     /// this lint does not apply.
     ///
     /// ### Why is this bad?
@@ -56,6 +56,7 @@ impl_lint_pass!(DurationSuboptimalUnits => [DURATION_SUBOPTIMAL_UNITS]);
 pub struct DurationSuboptimalUnits {
     msrv: Msrv,
     units: Vec<Unit>,
+    literal_threshold: u64,
 }
 
 impl DurationSuboptimalUnits {
@@ -68,6 +69,7 @@ impl DurationSuboptimalUnits {
         Self {
             msrv: conf.msrv.into(),
             units,
+            literal_threshold: conf.duration_suboptimal_units_literal_threshold,
         }
     }
 }
@@ -91,13 +93,14 @@ impl LateLintPass<'_> for DurationSuboptimalUnits {
             // There is no need to promote e.g. 0 seconds to 0 hours
             && value != 0
             && let Some((promoted_constructor, promoted_value)) = self.promote(cx, func_name.ident.name, value)
-            // For plain integer literals, only lint if the promoted value is large enough.
+            // For plain integer literals, only lint if the promoted value is
+            // larger than `literal_threshold` (Default value: 10).
             // Small promoted values (e.g. `from_millis(1_000)` -> `from_secs(1)`) are not
             // necessarily more readable, and keeping the smaller unit makes quick adjustments
             // easier (e.g. changing 1_000 to 1_200 without also changing the function name).
             // For expressions (e.g. `10 * 60`), always lint since the expression already
             // signals intent to compute a converted value.
-            && (!matches!(arg.kind, ExprKind::Lit(_)) || promoted_value > 10)
+            && (!matches!(arg.kind, ExprKind::Lit(_)) || promoted_value > self.literal_threshold)
             && !expr.span.in_external_macro(cx.sess().source_map())
         {
             span_lint_and_then(

@@ -51,6 +51,7 @@ LL | foobar = 42
            disallowed-names
            disallowed-types
            doc-valid-idents
+           duration-suboptimal-units-literal-threshold
            enable-raw-pointer-heuristic-for-send
            enforce-iter-loop-reborrow
            enforced-import-renames

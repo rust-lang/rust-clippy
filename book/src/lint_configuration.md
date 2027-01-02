@@ -648,6 +648,36 @@ default configuration of Clippy. By default, any configuration will replace the 
 * [`doc_markdown`](https://clippy.rust-lang.org/main/index.html#doc_markdown)
 
 
+## `duration-suboptimal-units-literal-threshold`
+The promoted value that plain integer literal **must exceed** to trigger `duration_suboptimal_units`.
+
+#### Example
+```no_run
+use std::time::Duration;
+
+let _ = Duration::from_secs(60);  // 1*60s : 1 <= 10, lint not triggers
+let _ = Duration::from_secs(660); // 11*60s: 11 > 10, lint triggers
+```
+
+Change threshold to 0:
+
+```toml
+duration-suboptimal-units-literal-threshold = 0
+```
+
+```no_run
+use std::time::Duration;
+
+let _ = Duration::from_secs(60); // 1*60s: 1 > 0, lint triggers
+```
+
+**Default Value:** `10`
+
+---
+**Affected lints:**
+* [`duration_suboptimal_units`](https://clippy.rust-lang.org/main/index.html#duration_suboptimal_units)
+
+
 ## `enable-raw-pointer-heuristic-for-send`
 Whether to apply the raw pointer heuristic to determine if a type is `Send`.
 
