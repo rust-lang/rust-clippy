@@ -1,5 +1,5 @@
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:15:5
+  --> tests/ui/implicit_return.rs:17:5
    |
 LL |     true
    |     ^^^^
@@ -12,7 +12,7 @@ LL |     return true
    |     ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:20:15
+  --> tests/ui/implicit_return.rs:22:15
    |
 LL |     if true { true } else { false }
    |               ^^^^
@@ -23,7 +23,7 @@ LL |     if true { return true } else { false }
    |               ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:20:29
+  --> tests/ui/implicit_return.rs:22:29
    |
 LL |     if true { true } else { false }
    |                             ^^^^^
@@ -34,7 +34,7 @@ LL |     if true { true } else { return false }
    |                             ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:28:17
+  --> tests/ui/implicit_return.rs:30:17
    |
 LL |         true => false,
    |                 ^^^^^
@@ -45,7 +45,7 @@ LL |         true => return false,
    |                 ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:30:20
+  --> tests/ui/implicit_return.rs:32:20
    |
 LL |         false => { true },
    |                    ^^^^
@@ -56,7 +56,7 @@ LL |         false => { return true },
    |                    ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:44:9
+  --> tests/ui/implicit_return.rs:46:9
    |
 LL |         break true;
    |         ^^^^^^^^^^
@@ -68,7 +68,7 @@ LL +         return true;
    |
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:52:13
+  --> tests/ui/implicit_return.rs:54:13
    |
 LL |             break true;
    |             ^^^^^^^^^^
@@ -80,7 +80,7 @@ LL +             return true;
    |
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:61:13
+  --> tests/ui/implicit_return.rs:63:13
    |
 LL |             break true;
    |             ^^^^^^^^^^
@@ -92,7 +92,7 @@ LL +             return true;
    |
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:80:18
+  --> tests/ui/implicit_return.rs:82:18
    |
 LL |     let _ = || { true };
    |                  ^^^^
@@ -103,7 +103,7 @@ LL |     let _ = || { return true };
    |                  ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:82:16
+  --> tests/ui/implicit_return.rs:84:16
    |
 LL |     let _ = || true;
    |                ^^^^
@@ -114,7 +114,7 @@ LL |     let _ = || return true;
    |                ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:91:5
+  --> tests/ui/implicit_return.rs:93:5
    |
 LL |     format!("test {}", "test")
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -125,7 +125,7 @@ LL |     return format!("test {}", "test")
    |     ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:101:5
+  --> tests/ui/implicit_return.rs:103:5
    |
 LL |     m!(true, false)
    |     ^^^^^^^^^^^^^^^
@@ -136,7 +136,7 @@ LL |     return m!(true, false)
    |     ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:106:25
+  --> tests/ui/implicit_return.rs:108:25
    |
 LL |     let _ = (|x: usize| x * 2);
    |                         ^^^^^
@@ -147,7 +147,7 @@ LL |     let _ = (|x: usize| return x * 2);
    |                         ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:109:38
+  --> tests/ui/implicit_return.rs:111:38
    |
 LL |     let _ = [1, 2, 3].iter().map(|x| x * 2);
    |                                      ^^^^^
@@ -158,7 +158,7 @@ LL |     let _ = [1, 2, 3].iter().map(|x| return x * 2);
    |                                      ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:113:24
+  --> tests/ui/implicit_return.rs:115:24
    |
 LL |     let _ = async || { 42 };
    |                        ^^
@@ -169,7 +169,7 @@ LL |     let _ = async || { return 42 };
    |                        ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:120:13
+  --> tests/ui/implicit_return.rs:122:13
    |
 LL |             break true;
    |             ^^^^^^^^^^
@@ -181,7 +181,7 @@ LL +             return true;
    |
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:126:17
+  --> tests/ui/implicit_return.rs:128:17
    |
 LL |                 break 'outer false;
    |                 ^^^^^^^^^^^^^^^^^^
@@ -193,7 +193,7 @@ LL +                 return false;
    |
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:142:5
+  --> tests/ui/implicit_return.rs:144:5
    |
 LL | /     loop {
 LL | |         m!(true);
@@ -206,7 +206,7 @@ LL |     return loop {
    |     ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:157:5
+  --> tests/ui/implicit_return.rs:159:5
    |
 LL |     true
    |     ^^^^
@@ -217,7 +217,7 @@ LL |     return true
    |     ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:182:22
+  --> tests/ui/implicit_return.rs:184:22
    |
 LL |     let _ = async || 0;
    |                      ^
@@ -228,7 +228,7 @@ LL |     let _ = async || return 0;
    |                      ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:185:31
+  --> tests/ui/implicit_return.rs:187:31
    |
 LL |     let _ = async || -> i32 { 0 };
    |                               ^
@@ -239,7 +239,7 @@ LL |     let _ = async || -> i32 { return 0 };
    |                               ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:187:28
+  --> tests/ui/implicit_return.rs:189:28
    |
 LL |     let _ = async |a: i32| a;
    |                            ^
@@ -250,7 +250,7 @@ LL |     let _ = async |a: i32| return a;
    |                            ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:190:30
+  --> tests/ui/implicit_return.rs:192:30
    |
 LL |     let _ = async |a: i32| { a };
    |                              ^
@@ -261,7 +261,7 @@ LL |     let _ = async |a: i32| { return a };
    |                              ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:199:22
+  --> tests/ui/implicit_return.rs:201:22
    |
 LL |     let _ = async || foo().await;
    |                      ^^^^^
@@ -272,7 +272,7 @@ LL |     let _ = async || return foo().await;
    |                      ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:203:9
+  --> tests/ui/implicit_return.rs:205:9
    |
 LL |         foo().await
    |         ^^^^^
@@ -283,7 +283,7 @@ LL |         return foo().await
    |         ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:207:24
+  --> tests/ui/implicit_return.rs:209:24
    |
 LL |     let _ = async || { foo().await };
    |                        ^^^^^
@@ -294,7 +294,7 @@ LL |     let _ = async || { return foo().await };
    |                        ++++++
 
 error: missing `return` statement
-  --> tests/ui/implicit_return.rs:209:32
+  --> tests/ui/implicit_return.rs:211:32
    |
 LL |     let _ = async || -> bool { foo().await };
    |                                ^^^^^

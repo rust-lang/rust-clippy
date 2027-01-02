@@ -133,6 +133,9 @@ impl<'tcx> DivergenceVisitor<'_, 'tcx> {
                     self.maybe_walk_expr(arm.body);
                 }
             },
+            ExprKind::Become(e) => {
+                self.maybe_walk_expr(e);
+            },
             _ => walk_expr(self, e),
         }
     }
