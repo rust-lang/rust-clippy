@@ -182,3 +182,51 @@ fn issue16343() {
         println!("item {:?}", item);
     }
 }
+
+fn issue11491() {
+    use tokio::sync::Mutex;
+
+    pub struct Poster {
+        pub stats: Mutex<Stats>,
+    }
+
+    pub struct Ready {
+        pub guilds: [u8; 0],
+        pub shard: Option<u8>,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct Stats {
+        pub guilds: usize,
+        pub shards: u8,
+    }
+
+    impl Poster {
+        pub async fn ready(&self, ready: Ready) {
+            let token: i32 = 1;
+            match ready.shard {
+                None => {
+                    post(
+                        token,
+                        Stats {
+                            guilds: ready.guilds.len(),
+                            shards: 0,
+                        },
+                    )
+                    .await
+                },
+                Some(shards) => {
+                    let mut stats = self.stats.lock().await;
+                    stats.guilds += ready.guilds.len();
+                    stats.shards += 1;
+
+                    if stats.shards == shards {
+                        post(token, *stats).await;
+                    }
+                },
+            };
+        }
+    }
+
+    pub async fn post(_token: i32, _stats: Stats) {}
+}
