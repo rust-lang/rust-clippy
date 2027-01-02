@@ -55,5 +55,29 @@ error: this `as_mut_slice` is unnecessary because the following method (`len`) c
 LL |     let _ = vals.as_mut_slice().len();
    |                 ^^^^^^^^^^^^^^^ help: remove `as_mut_slice`
 
-error: aborting due to 9 previous errors
+error: this `as_slice` is unnecessary because the following method (`iter`) can be called on `Vec` directly
+  --> tests/ui/unnecessary_as_slice.rs:133:18
+   |
+LL |         let _ = v.as_slice().iter();
+   |                  ^^^^^^^^^^^ help: remove `as_slice`
+
+error: this `as_slice` is unnecessary because the following method (`first`) can be called on `Vec` directly
+  --> tests/ui/unnecessary_as_slice.rs:162:18
+   |
+LL |         let _ = v.as_slice().first();
+   |                  ^^^^^^^^^^^ help: remove `as_slice`
+
+error: this `as_slice` is unnecessary because the following method (`last`) can be called on `Vec` directly
+  --> tests/ui/unnecessary_as_slice.rs:178:36
+   |
+LL |         let _: Option<&u32> = v_val.as_slice().last();
+   |                                    ^^^^^^^^^^^ help: remove `as_slice`
+
+error: this `as_slice` is unnecessary because the following method (`len`) can be called on `Vec` directly
+  --> tests/ui/unnecessary_as_slice.rs:223:17
+   |
+LL |             self.as_slice().len()
+   |                 ^^^^^^^^^^^ help: remove `as_slice`
+
+error: aborting due to 13 previous errors
 
