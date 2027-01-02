@@ -1,0 +1,124 @@
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:14:9
+   |
+LL |         self.data.extend(self.other.to_vec());
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `-D clippy::unnecessary-to-owned` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::unnecessary_to_owned)]`
+help: try
+   |
+LL -         self.data.extend(self.other.to_vec());
+LL +         self.data.extend_from_slice(&self.other);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:30:5
+   |
+LL |     vec.extend(slice.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(slice.to_vec());
+LL +     vec.extend_from_slice(slice);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:32:5
+   |
+LL |     vec.extend(slice.to_owned());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(slice.to_owned());
+LL +     vec.extend_from_slice(slice);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:37:5
+   |
+LL |     vec.extend(vec_ref.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(vec_ref.to_vec());
+LL +     vec.extend_from_slice(vec_ref);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:41:5
+   |
+LL |     vec.extend(array_ref.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(array_ref.to_vec());
+LL +     vec.extend_from_slice(array_ref);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:45:5
+   |
+LL |     vec.extend(other_vec.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(other_vec.to_vec());
+LL +     vec.extend_from_slice(&other_vec);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:48:5
+   |
+LL |     vec.extend(array.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(array.to_vec());
+LL +     vec.extend_from_slice(&array);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:51:5
+   |
+LL |     vec.extend(boxed.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(boxed.to_vec());
+LL +     vec.extend_from_slice(&boxed);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:53:5
+   |
+LL |     vec.extend(slice[1..].to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec.extend(slice[1..].to_vec());
+LL +     vec.extend_from_slice(&slice[1..]);
+   |
+
+error: unnecessary allocation in argument to `extend`
+  --> tests/ui/unnecessary_to_owned_extend_call_arg.rs:59:5
+   |
+LL |     vec_mut.extend(slice.to_vec());
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: try
+   |
+LL -     vec_mut.extend(slice.to_vec());
+LL +     vec_mut.extend_from_slice(slice);
+   |
+
+error: aborting due to 10 previous errors
+
