@@ -68,7 +68,7 @@ LL +     };
    |
 
 error: this could be rewritten as `let...else`
-  --> tests/ui/manual_let_else_unfixable.rs:60:5
+  --> tests/ui/manual_let_else_unfixable.rs:61:5
    |
 LL | /     let v = if let Some(v_some) = g() {
 LL | |
