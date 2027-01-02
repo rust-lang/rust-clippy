@@ -34,3 +34,16 @@ fn main() {
     let _ = s.get::<str>("a").is_none();
     //~^ unnecessary_get_then_check
 }
+
+fn method_forces_paren(s: HashSet<String>) {
+    let _ = s.get("a").is_none().then_some(1);
+    //~^ unnecessary_get_then_check
+    let _ = (s.get("a").is_none()).then_some(1);
+    //~^ unnecessary_get_then_check
+    let _ = (s.get("a")).is_some();
+    //~^ unnecessary_get_then_check
+    let _ = (s).get("a").is_none();
+    //~^ unnecessary_get_then_check
+    let _ = (s).get::<str>("a").is_none().then_some(1);
+    //~^ unnecessary_get_then_check
+}
