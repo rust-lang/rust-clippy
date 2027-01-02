@@ -154,5 +154,29 @@ error: `panic` should not be present in production code
 LL |         twice!(panic!());
    |                ^^^^^^^^
 
-error: aborting due to 24 previous errors
+error: `panic` should not be present in production code
+  --> tests/ui/panicking_macros.rs:183:9
+   |
+LL |         panic!();
+   |         ^^^^^^^^
+
+error: `todo` should not be present in production code
+  --> tests/ui/panicking_macros.rs:186:9
+   |
+LL |         todo!();
+   |         ^^^^^^^
+
+error: `unimplemented` should not be present in production code
+  --> tests/ui/panicking_macros.rs:189:9
+   |
+LL |         unimplemented!();
+   |         ^^^^^^^^^^^^^^^^
+
+error: usage of the `unreachable!` macro
+  --> tests/ui/panicking_macros.rs:192:9
+   |
+LL |         unreachable!();
+   |         ^^^^^^^^^^^^^^
+
+error: aborting due to 28 previous errors
 

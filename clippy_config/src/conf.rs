@@ -1,9 +1,10 @@
 use crate::ConfMetadata;
 use crate::de::{DeserializeOrDefault, DiagCtxt, FromDefault, create_value_list_msg, find_closest_match};
 use crate::types::{
-    DisallowedPath, DisallowedPathWithoutReplacement, InherentImplLintScope, MacroMatcher, MatchLintBehaviour,
-    PubUnderscoreFieldsBehaviour, Rename, SourceItemOrdering, SourceItemOrderingModuleItemGroupings,
-    SourceItemOrderingTraitAssocItemKinds, SourceItemOrderingWithinModuleItemGroupings, TraitImplItemOrder,
+    AllowInTestsKind, DisallowedPath, DisallowedPathWithoutReplacement, InherentImplLintScope, MacroMatcher,
+    MatchLintBehaviour, PubUnderscoreFieldsBehaviour, Rename, SourceItemOrdering,
+    SourceItemOrderingModuleItemGroupings, SourceItemOrderingTraitAssocItemKinds,
+    SourceItemOrderingWithinModuleItemGroupings, TraitImplItemOrder,
 };
 use rustc_attr_ir::RustcVersion;
 use rustc_attr_parsing::parse_version;
@@ -261,6 +262,20 @@ define_Conf! {
     /// Whether `expect` should be allowed in test functions or `#[cfg(test)]`
     #[lints(expect_used)]
     allow_expect_in_tests("allow-expect-in-tests"): bool = false,
+    /// Which lints should over-all be allowed in test functions or `#[cfg(test)]`
+    ///
+    /// Available lints:
+    /// - `todo`
+    /// - `unimplemented`
+    /// - `unreachable`
+    ///
+    /// ### Example
+    ///
+    /// ```toml
+    /// allow-in-tests = ["unimplemented", "unreachable"]
+    /// ```
+    #[lints(todo, unimplemented, unreachable)]
+    allow_in_tests("allow-in-tests"): FxHashSet<AllowInTestsKind>,
     /// Whether `indexing_slicing` should be allowed in test functions or `#[cfg(test)]`
     #[lints(indexing_slicing)]
     allow_indexing_slicing_in_tests("allow-indexing-slicing-in-tests"): bool = false,
