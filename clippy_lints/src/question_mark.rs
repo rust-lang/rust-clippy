@@ -716,7 +716,7 @@ impl QuestionMark {
     }
 }
 
-fn is_try_block(cx: &LateContext<'_>, bl: &Block<'_>) -> bool {
+pub(crate) fn is_try_block(cx: &LateContext<'_>, bl: &Block<'_>) -> bool {
     if let Some(expr) = bl.expr
         && let ExprKind::Call(callee, [_]) = expr.kind
         && let ExprKind::Path(qpath) = callee.kind
@@ -728,7 +728,7 @@ fn is_try_block(cx: &LateContext<'_>, bl: &Block<'_>) -> bool {
     }
 }
 
-fn is_inferred_ret_closure(expr: &Expr<'_>) -> bool {
+pub(crate) fn is_inferred_ret_closure(expr: &Expr<'_>) -> bool {
     let ExprKind::Closure(closure) = expr.kind else {
         return false;
     };
