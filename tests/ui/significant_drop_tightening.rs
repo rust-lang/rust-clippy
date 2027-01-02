@@ -1,5 +1,6 @@
 #![warn(clippy::significant_drop_tightening)]
 
+use std::io::{IsTerminal, Read, stdin};
 use std::sync::Mutex;
 
 pub fn complex_return_triggers_the_lint() -> i32 {
@@ -144,7 +145,7 @@ pub fn do_heavy_computation_that_takes_time<T>(_: T) {}
 fn main() {}
 
 fn issue15574() {
-    use std::io::{BufRead, Read, stdin};
+    use std::io::BufRead;
     use std::process;
 
     println!("Hello, what's your name?");
@@ -174,4 +175,71 @@ fn issue16343() {
     for item in items {
         println!("item {:?}", item);
     }
+}
+
+fn no_lint_after_move() {
+    let guard = stdin().lock();
+    let _moved = guard;
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn lint_after_borrow() {
+    let guard = stdin().lock();
+    //~^ significant_drop_tightening
+    let _borrow = &guard;
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn lint_after_wildcard_pattern() {
+    let guard = stdin().lock();
+    //~^ significant_drop_tightening
+    let _ = guard;
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_chaining_for_method_argument() {
+    let guard = stdin().lock();
+    Vec::new().push(guard);
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_chaining_for_method_argument_in_let() {
+    let guard = stdin().lock();
+    let _reader = std::io::empty().chain(guard);
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_lint_for_raw_ptr(guard: std::io::StdinLock<'_>) {
+    let raw_ptr = &raw const guard;
+    let _borrow = &raw_ptr;
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_lint_for_ref(guard: std::io::StdinLock<'_>) {
+    let reference = &guard;
+    let _borrow = &reference;
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_lint_after_consuming_method() {
+    let guard = stdin().lock();
+    let _borrow = &guard;
+    let _consume = guard.take(40);
+
+    do_heavy_computation_that_takes_time(());
+}
+
+fn no_chaining_after_consuming_method() {
+    let guard = stdin().lock();
+    let _is_terminal = guard.is_terminal();
+    guard.take(40);
+
+    do_heavy_computation_that_takes_time(());
 }

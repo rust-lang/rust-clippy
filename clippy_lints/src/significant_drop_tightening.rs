@@ -7,9 +7,11 @@ use rustc_data_structures::fx::{FxHashMap, FxIndexMap};
 use rustc_errors::Applicability;
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::{Visitor, walk_expr};
-use rustc_hir::{self as hir, HirId};
+use rustc_hir::{self as hir, HirId, HirIdSet};
+use rustc_hir_typeck::expr_use_visitor::{Delegate, ExprUseVisitor, PlaceBase, PlaceWithHirId};
 use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
-use rustc_middle::ty::{GenericArgKind, Ty, Unnormalized};
+use rustc_middle::mir::FakeReadCause;
+use rustc_middle::ty::{BorrowKind, GenericArgKind, Ty, Unnormalized};
 use rustc_span::symbol::Ident;
 use rustc_span::{DUMMY_SP, Span};
 use std::borrow::Cow;
@@ -70,14 +72,28 @@ impl<'tcx> LateLintPass<'tcx> for SignificantDropTightening<'tcx> {
         _: &hir::FnDecl<'_>,
         body: &'tcx hir::Body<'_>,
         _: Span,
-        _: hir::def_id::LocalDefId,
+        fn_def_id: hir::def_id::LocalDefId,
     ) {
         self.apas.clear();
         let initial_dummy_stmt = dummy_stmt_expr(body.value);
         let mut ap = AuxParams::new(&mut self.apas, &initial_dummy_stmt);
         StmtsChecker::new(&mut ap, cx, &mut self.type_cache).visit_body(body);
-        for apa in ap.apas.values() {
-            if apa.counter <= 1 || !apa.has_expensive_expr_after_last_attr {
+
+        let mut move_detector = MoveDetector {
+            moved_vars: HirIdSet::default(),
+        };
+
+        ExprUseVisitor::for_clippy(cx, fn_def_id, &mut move_detector)
+            .consume_body(body)
+            .into_ok();
+
+        for (hir_id, apa) in ap.apas {
+            let can_chain = apa.counter == 2 && apa.last_method_span.is_some();
+
+            if apa.counter <= 1
+                || !apa.has_expensive_expr_after_last_attr
+                || (move_detector.moved_vars.contains(hir_id) && !can_chain)
+            {
                 continue;
             }
             let first_bind_ident = apa.first_bind_ident.unwrap();
@@ -189,10 +205,7 @@ impl<'cx, 'others, 'tcx> AttrChecker<'cx, 'others, 'tcx> {
                 }
                 false
             },
-            rustc_middle::ty::Array(ty, _)
-            | rustc_middle::ty::RawPtr(ty, _)
-            | rustc_middle::ty::Ref(_, ty, _)
-            | rustc_middle::ty::Slice(ty) => self.has_sig_drop_attr(ty, depth),
+            rustc_middle::ty::Array(ty, _) | rustc_middle::ty::Slice(ty) => self.has_sig_drop_attr(ty, depth),
             _ => false,
         }
     }
@@ -297,20 +310,17 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                 };
                 modify_apa_params(&mut apa);
                 let _ = self.ap.apas.insert(hir_id, apa);
-            } else {
-                let Some(hir_id) = expr.res_local_id() else {
-                    return;
-                };
-                let Some(apa) = self.ap.apas.get_mut(&hir_id) else {
-                    return;
-                };
+            } else if let Some(hir_id) = expr.res_local_id()
+                && let Some(apa) = self.ap.apas.get_mut(&hir_id)
+            {
                 match self.ap.curr_stmt.kind {
                     hir::StmtKind::Let(local) => {
                         if let hir::PatKind::Binding(binding_mode, _, ident, _) = local.pat.kind {
                             apa.last_bind_ident = Some((binding_mode, ident));
                         }
                         if let Some(local_init) = local.init
-                            && let hir::ExprKind::MethodCall(_, _, _, span) = local_init.kind
+                            && let hir::ExprKind::MethodCall(_, receiver, _, span) = local_init.kind
+                            && receiver.hir_id == expr.hir_id
                         {
                             apa.last_method_span = Some(span);
                         }
@@ -321,7 +331,9 @@ impl<'tcx> Visitor<'tcx> for StmtsChecker<'_, '_, '_, '_, 'tcx> {
                             apa.last_stmt_span = DUMMY_SP;
                             return;
                         }
-                        if let hir::ExprKind::MethodCall(_, _, _, span) = semi_expr.kind {
+                        if let hir::ExprKind::MethodCall(_, receiver, _, span) = semi_expr.kind
+                            && receiver.hir_id == expr.hir_id
+                        {
                             apa.last_method_span = Some(span);
                         }
                     },
@@ -411,6 +423,26 @@ fn dummy_stmt_expr<'any>(expr: &'any hir::Expr<'any>) -> hir::Stmt<'any> {
         kind: hir::StmtKind::Expr(expr),
         span: DUMMY_SP,
     }
+}
+
+struct MoveDetector {
+    moved_vars: HirIdSet,
+}
+
+impl<'tcx> Delegate<'tcx> for MoveDetector {
+    fn consume(&mut self, moved: &PlaceWithHirId<'tcx>, _: HirId) {
+        if let PlaceBase::Local(id) = moved.place.base {
+            self.moved_vars.insert(id);
+        }
+    }
+
+    fn use_cloned(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn borrow(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId, _: BorrowKind) {}
+
+    fn mutate(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn fake_read(&mut self, _: &PlaceWithHirId<'tcx>, _: FakeReadCause, _: HirId) {}
 }
 
 fn has_drop(cx: &LateContext<'_>, expr: &hir::Expr<'_>, first_bind_ident: Option<Ident>) -> bool {
