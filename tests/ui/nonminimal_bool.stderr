@@ -279,7 +279,7 @@ LL |     if !(a < 2.0 && !b) {
 help: try
    |
 LL -     if !(a < 2.0 && !b) {
-LL +     if a >= 2.0 || b {
+LL +     if !(a < 2.0) || b {
    |
 
 error: this boolean expression can be simplified
