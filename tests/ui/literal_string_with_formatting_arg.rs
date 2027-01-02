@@ -51,9 +51,10 @@ fn main() {
     x.expect("{{y} {x");
     x.expect("{{y:?}");
     x.expect(" {0}"); // If it only contains an integer, we ignore it.
-    x.expect(r##" {x:?} "##); // `x` doesn't exist so we shoud not lint
-    //
-    //~^^ literal_string_with_formatting_args
+    x.expect(r##" {x:?} "##);
+    //~^ literal_string_with_formatting_args
+    // Regression test for <https://github.com/rust-lang/rust-clippy/issues/18302>.
+    let _css = "p:has(#nogray:checked)~table .gray\x7bdisplay:none}";
     x.expect("{y:...}");
     let _ = "fn main {\n\
     }";
