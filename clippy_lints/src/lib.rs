@@ -372,6 +372,7 @@ mod unit_return_expecting_ord;
 mod unit_types;
 mod unnecessary_box_pin;
 mod unnecessary_box_returns;
+mod unnecessary_collect;
 mod unnecessary_literal_bound;
 mod unnecessary_map_on_constructor;
 mod unnecessary_mut_passed;
@@ -873,6 +874,7 @@ rustc_lint::late_lint_methods!(
         UnnecessaryBoxPin: unnecessary_box_pin::UnnecessaryBoxPin = unnecessary_box_pin::UnnecessaryBoxPin::new(conf),
         BufreaderStdin: bufreader_stdin::BufreaderStdin = bufreader_stdin::BufreaderStdin::new(),
         IfsAsLogicalOps: ifs_as_logical_ops::IfsAsLogicalOps = ifs_as_logical_ops::IfsAsLogicalOps,
+        UnnecessaryCollect: unnecessary_collect::UnnecessaryCollect = unnecessary_collect::UnnecessaryCollect::new(conf),
         UndocumentedMayPanicCall: undocumented_may_panic_call::UndocumentedMayPanicCall = undocumented_may_panic_call::UndocumentedMayPanicCall::new(tcx, conf),
         // add late passes here, used by `cargo dev new_lint`
     ]]

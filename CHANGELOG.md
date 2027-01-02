@@ -8000,6 +8000,7 @@ Released 2018-09-13
 [`unnecessary_box_returns`]: https://clippy.rust-lang.org/main/index.html#unnecessary_box_returns
 [`unnecessary_cast`]: https://clippy.rust-lang.org/main/index.html#unnecessary_cast
 [`unnecessary_clippy_cfg`]: https://clippy.rust-lang.org/main/index.html#unnecessary_clippy_cfg
+[`unnecessary_collect`]: https://clippy.rust-lang.org/main/index.html#unnecessary_collect
 [`unnecessary_debug_formatting`]: https://clippy.rust-lang.org/main/index.html#unnecessary_debug_formatting
 [`unnecessary_fallible_conversions`]: https://clippy.rust-lang.org/main/index.html#unnecessary_fallible_conversions
 [`unnecessary_filter_map`]: https://clippy.rust-lang.org/main/index.html#unnecessary_filter_map

@@ -1,3 +1,4 @@
+#![allow(clippy::unnecessary_collect)]
 use crate::ConfMetadata;
 use crate::de::{DeserializeOrDefault, DiagCtxt, FromDefault, create_value_list_msg, find_closest_match};
 use crate::types::{
