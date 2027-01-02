@@ -359,3 +359,20 @@ fn issue_14932_3() {
 fn issue_17962() {
     i128::MIN % 7; // no error
 }
+
+fn issue_18180() {
+    let mut a = true;
+    a ^ false;
+    //~^ identity_op
+    false ^ a;
+    //~^ identity_op
+    false ^ false;
+    //~^ identity_op
+
+    const FLAG: bool = false;
+    FLAG ^ false;
+    //~^ identity_op
+
+    a ^ true;
+    true ^ a;
+}
