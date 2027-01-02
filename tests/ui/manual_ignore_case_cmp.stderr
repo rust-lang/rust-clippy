@@ -612,5 +612,53 @@ LL -         || dot_inner!(a).to_ascii_lowercase() == "abc"
 LL +         || dot_inner!(a).eq_ignore_ascii_case("abc")
    |
 
-error: aborting due to 51 previous errors
+error: manual case-insensitive ASCII comparison
+  --> tests/ui/manual_ignore_case_cmp.rs:194:5
+   |
+LL |     b.to_ascii_uppercase() != "ABC";
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider using `.eq_ignore_ascii_case()` instead
+   |
+LL -     b.to_ascii_uppercase() != "ABC";
+LL +     !b.eq_ignore_ascii_case("ABC");
+   |
+
+error: manual case-insensitive ASCII comparison
+  --> tests/ui/manual_ignore_case_cmp.rs:196:5
+   |
+LL |     a.to_ascii_uppercase() == 'A';
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider using `.eq_ignore_ascii_case()` instead
+   |
+LL -     a.to_ascii_uppercase() == 'A';
+LL +     a.eq_ignore_ascii_case(&'A');
+   |
+
+error: manual case-insensitive ASCII comparison
+  --> tests/ui/manual_ignore_case_cmp.rs:198:5
+   |
+LL |     c.to_ascii_uppercase() == b'A';
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider using `.eq_ignore_ascii_case()` instead
+   |
+LL -     c.to_ascii_uppercase() == b'A';
+LL +     c.eq_ignore_ascii_case(&b'A');
+   |
+
+error: manual case-insensitive ASCII comparison
+  --> tests/ui/manual_ignore_case_cmp.rs:200:5
+   |
+LL |     d.to_ascii_lowercase() == "abc-1";
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider using `.eq_ignore_ascii_case()` instead
+   |
+LL -     d.to_ascii_lowercase() == "abc-1";
+LL +     d.eq_ignore_ascii_case("abc-1");
+   |
+
+error: aborting due to 55 previous errors
 

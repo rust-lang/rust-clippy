@@ -180,3 +180,23 @@ fn wrongly_unmangled_macros(a: &str, b: &str) -> bool {
         || dot_inner!(a).eq_ignore_ascii_case("abc")
     //~^ manual_ignore_case_cmp
 }
+
+fn issue_17991() {
+    let a = 'a';
+    let b = "abc";
+    let c = b'a';
+    let d = "abc-1";
+    a.to_ascii_uppercase() == 'a';
+    'a' == a.to_ascii_uppercase();
+    c.to_ascii_uppercase() == b'a';
+    b.to_ascii_uppercase() == "abc";
+    b.to_ascii_lowercase() != "ABC";
+    !b.eq_ignore_ascii_case("ABC");
+    //~^ manual_ignore_case_cmp
+    a.eq_ignore_ascii_case(&'A');
+    //~^ manual_ignore_case_cmp
+    c.eq_ignore_ascii_case(&b'A');
+    //~^ manual_ignore_case_cmp
+    d.eq_ignore_ascii_case("abc-1");
+    //~^ manual_ignore_case_cmp
+}
