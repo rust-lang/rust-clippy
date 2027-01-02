@@ -3,6 +3,7 @@
 //@[edition2024] edition:2024
 //@[edition2021] check-pass
 
+#![allow(clippy::identity_op)]
 #![warn(clippy::collapsible_if)]
 
 fn main() {

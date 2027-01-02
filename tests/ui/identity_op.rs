@@ -5,6 +5,7 @@
     clippy::deref_addrof,
     clippy::double_parens,
     clippy::no_effect,
+    clippy::short_circuit_statement,
     clippy::unnecessary_operation
 )]
 
@@ -358,4 +359,61 @@ fn issue_14932_3() {
 
 fn issue_17962() {
     i128::MIN % 7; // no error
+}
+
+fn issue_18180() {
+    let mut a = true;
+    a ^ false;
+    //~^ identity_op
+    false ^ a;
+    //~^ identity_op
+    false ^ false;
+    //~^ identity_op
+
+    const FLAG: bool = false;
+    FLAG ^ false;
+    //~^ identity_op
+
+    a ^ true;
+    true ^ a;
+}
+
+fn issue_18246() {
+    let a = true;
+    let ref_a = &a;
+    // BitAnd true triggers on both sides
+    true & a;
+    //~^ identity_op
+    a & true;
+    //~^ identity_op
+    // missmatched operands don't trigger
+    false & a;
+    // triggers through const expressions and references
+    (1 > 0) & &a;
+    //~^ identity_op
+}
+
+fn issue_18245() {
+    let a = true;
+    let ref_a = &a;
+    // BitOr false triggers on both sides
+    false | a;
+    //~^ identity_op
+    a | false;
+    //~^ identity_op
+    // missmatched operands don't trigger
+    true | a;
+    // triggers through const expressions and references
+    (1 < 0) | &a;
+    //~^ identity_op
+}
+
+// Already handled by `nonminimal_bool`
+fn and_or() {
+    let a = true;
+    let ref_a = &a;
+    false || a;
+    a && true;
+    true || a;
+    (1 < 0) || *ref_a;
 }

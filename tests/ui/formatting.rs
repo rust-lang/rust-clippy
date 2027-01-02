@@ -1,4 +1,4 @@
-#![expect(clippy::deref_addrof)]
+#![expect(clippy::deref_addrof, clippy::identity_op)]
 
 fn foo() -> bool {
     true

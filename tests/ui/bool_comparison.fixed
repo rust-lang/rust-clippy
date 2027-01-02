@@ -1,3 +1,4 @@
+#![allow(clippy::identity_op)]
 #![expect(clippy::needless_ifs)]
 #![warn(clippy::bool_comparison)]
 

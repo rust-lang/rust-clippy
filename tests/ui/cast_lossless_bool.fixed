@@ -1,4 +1,5 @@
 #![warn(clippy::cast_lossless)]
+#![expect(clippy::identity_op)]
 
 type U8 = u8;
 
