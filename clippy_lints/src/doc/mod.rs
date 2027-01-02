@@ -765,7 +765,8 @@ impl<'tcx> LateLintPass<'tcx> for Documentation {
             return;
         };
 
-        match cx.tcx.hir_node(cx.last_node_with_lint_attrs) {
+        let hir_id = cx.last_node_with_lint_attrs;
+        match cx.tcx.hir_node(hir_id) {
             Node::Field(FieldDef { span, safety, .. }) => match (headers.safety, safety) {
                 (false, Safety::Unsafe) => span_lint(
                     cx,
@@ -797,7 +798,15 @@ impl<'tcx> LateLintPass<'tcx> for Documentation {
                         if !(is_entrypoint_fn(cx, item.owner_id.to_def_id())
                             || item.span.in_external_macro(cx.tcx.sess.source_map())) =>
                     {
-                        missing_headers::check(cx, item.owner_id, sig, headers, Some(body), self.check_private_items);
+                        missing_headers::check(
+                            cx,
+                            hir_id,
+                            item.owner_id,
+                            sig,
+                            headers,
+                            Some(body),
+                            self.check_private_items,
+                        );
                     },
                     ItemKind::Trait { safety, .. } => match (headers.safety, safety) {
                         (false, Safety::Unsafe) => span_lint(
@@ -821,16 +830,25 @@ impl<'tcx> LateLintPass<'tcx> for Documentation {
                 if let TraitItemKind::Fn(sig, ..) = trait_item.kind
                     && !trait_item.span.in_external_macro(cx.tcx.sess.source_map())
                 {
-                    missing_headers::check(cx, trait_item.owner_id, sig, headers, None, self.check_private_items);
+                    missing_headers::check(
+                        cx,
+                        hir_id,
+                        trait_item.owner_id,
+                        sig,
+                        headers,
+                        None,
+                        self.check_private_items,
+                    );
                 }
             },
             Node::ImplItem(impl_item) => {
                 if let ImplItemKind::Fn(sig, body_id) = impl_item.kind
                     && !impl_item.span.in_external_macro(cx.tcx.sess.source_map())
-                    && !is_trait_impl_item(cx, impl_item.hir_id())
+                    && !is_trait_impl_item(cx, hir_id)
                 {
                     missing_headers::check(
                         cx,
+                        hir_id,
                         impl_item.owner_id,
                         sig,
                         headers,
