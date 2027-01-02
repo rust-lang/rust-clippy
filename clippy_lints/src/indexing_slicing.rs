@@ -1,12 +1,17 @@
 use clippy_config::Conf;
 use clippy_utils::consts::{ConstEvalCtxt, Constant};
 use clippy_utils::diagnostics::{span_lint, span_lint_and_then};
-use clippy_utils::ty::{deref_chain, get_adt_inherent_method};
+use clippy_utils::ty::{deref_chain, get_adt_inherent_method, implements_trait};
 use clippy_utils::{higher, is_from_proc_macro, is_in_test, sym};
 use rustc_ast::ast::RangeLimits;
 use rustc_hir::{Expr, ExprKind};
 use rustc_lint::{LateContext, LateLintPass, impl_lint_pass};
 use rustc_middle::ty::{self, Ty};
+
+const NOTE: &str = "the suggestion might not be applicable in constant blocks";
+const RANGE_HELP_MSG_BOUNDED: &str = "consider using `.get(n..m)` or `.get_mut(n..m)` instead";
+const RANGE_HELP_MSG_FROM: &str = "consider using `.get(n..)` or `.get_mut(n..)` instead";
+const RANGE_HELP_MSG_TO: &str = "consider using `.get(..n)` or `.get_mut(..n)` instead";
 
 declare_clippy_lint! {
     /// ### What it does
@@ -112,122 +117,139 @@ impl<'tcx> LateLintPass<'tcx> for IndexingSlicing {
         if let ExprKind::Index(array, index, _) = &expr.kind
             && (!self.suppress_restriction_lint_in_const || !cx.tcx.hir_is_inside_const_context(expr.hir_id))
             && let expr_ty = cx.typeck_results().expr_ty(array)
-            && let mut deref = deref_chain(cx, expr_ty)
-            && deref.any(|l| {
-                l.peel_refs().is_slice()
-                    || l.peel_refs().is_array()
-                    || ty_has_applicable_get_function(cx, l.peel_refs(), expr_ty, expr)
-            })
+            && let index_ty = cx.typeck_results().expr_ty(index)
+            // `.get()` is looked up on the first type in the deref chain that has such a method
+            && deref_chain(cx, expr_ty).find_map(|ty| get_accepts_index(cx, ty.peel_refs(), index_ty)) == Some(true)
             && !is_from_proc_macro(cx, expr)
         {
-            let note = "the suggestion might not be applicable in constant blocks";
             let ty = cx.typeck_results().expr_ty(array).peel_refs();
             let allowed_in_tests = self.allow_indexing_slicing_in_tests && is_in_test(cx.tcx, expr.hir_id);
+
             if let Some(range) = higher::Range::hir(cx, index) {
-                // Ranged indexes, i.e., &x[n..m], &x[n..], &x[..n] and &x[..]
-                if let ty::Array(_, s) = ty.kind() {
-                    let size: u128 = if let Some(size) = s.try_to_target_usize(cx.tcx) {
-                        size.into()
-                    } else {
-                        return;
-                    };
-
-                    let const_range = to_const_range(cx, range, size);
-
-                    if let (Some(start), _) = const_range
-                        && start > size
-                    {
-                        span_lint(
-                            cx,
-                            OUT_OF_BOUNDS_INDEXING,
-                            range.start.map_or(expr.span, |start| start.span),
-                            "range is out of bounds",
-                        );
-                        return;
-                    }
-
-                    if let (_, Some(end)) = const_range
-                        && end > size
-                    {
-                        span_lint(
-                            cx,
-                            OUT_OF_BOUNDS_INDEXING,
-                            range.end.map_or(expr.span, |end| end.span),
-                            "range is out of bounds",
-                        );
-                        return;
-                    }
-
-                    if let (Some(_), Some(_)) = const_range {
-                        // early return because both start and end are constants
-                        // and we have proven above that they are in bounds
-                        return;
-                    }
-                }
-
-                let help_msg = match (range.start, range.end) {
-                    (None, Some(_)) => "consider using `.get(..n)`or `.get_mut(..n)` instead",
-                    (Some(_), None) => "consider using `.get(n..)` or .get_mut(n..)` instead",
-                    (Some(_), Some(_)) => "consider using `.get(n..m)` or `.get_mut(n..m)` instead",
-                    (None, None) => return, // [..] is ok.
-                };
-
-                if allowed_in_tests {
-                    return;
-                }
-
-                span_lint_and_then(cx, INDEXING_SLICING, expr.span, "slicing may panic", |diag| {
-                    diag.help(help_msg);
-
-                    if cx.tcx.hir_is_inside_const_context(expr.hir_id) {
-                        diag.note(note);
-                    }
-                });
+                check_range(cx, expr, range, ty, allowed_in_tests);
             } else {
-                // Catchall non-range index, i.e., [n] or [n << m]
-                if let ty::Array(..) = ty.kind() {
-                    // Index is a const block.
-                    if let ExprKind::ConstBlock(..) = index.kind {
-                        return;
-                    }
-                    // Index is a constant uint.
-                    if let Some(constant) = ConstEvalCtxt::new(cx).eval(index) {
-                        // only `usize` index is legal in rust array index
-                        // leave other type to rustc
-                        if let Constant::Int(off) = constant
-                            && off <= usize::MAX as u128
-                            && let ty::Uint(utype) = cx.typeck_results().expr_ty(index).kind()
-                            && utype == ty::UintTy::Usize
-                            && let ty::Array(_, s) = ty.kind()
-                            && let Some(size) = s.try_to_target_usize(cx.tcx)
-                        {
-                            // get constant offset and check whether it is in bounds
-                            let off = usize::try_from(off).unwrap();
-                            let size = usize::try_from(size).unwrap();
-
-                            if off >= size {
-                                span_lint(cx, OUT_OF_BOUNDS_INDEXING, expr.span, "index is out of bounds");
-                            }
-                        }
-                        // Let rustc's `const_err` lint handle constant `usize` indexing on arrays.
-                        return;
-                    }
-                }
-
-                if allowed_in_tests {
-                    return;
-                }
-
-                span_lint_and_then(cx, INDEXING_SLICING, expr.span, "indexing may panic", |diag| {
-                    diag.help("consider using `.get(n)` or `.get_mut(n)` instead");
-
-                    if cx.tcx.hir_is_inside_const_context(expr.hir_id) {
-                        diag.note(note);
-                    }
-                });
+                check_non_range(cx, expr, index, ty, allowed_in_tests);
             }
         }
     }
+}
+
+fn check_range<'tcx>(
+    cx: &LateContext<'tcx>,
+    expr: &'tcx Expr<'_>,
+    range: higher::Range<'tcx>,
+    ty: Ty<'tcx>,
+    allowed_in_tests: bool,
+) {
+    // Ranged indexes, i.e., &x[n..m], &x[n..], &x[..n] and &x[..]
+    if let ty::Array(_, s) = ty.kind() {
+        let size: u128 = if let Some(size) = s.try_to_target_usize(cx.tcx) {
+            size.into()
+        } else {
+            return;
+        };
+
+        let const_range = to_const_range(cx, range, size);
+
+        if let (Some(start), _) = const_range
+            && start > size
+        {
+            span_lint(
+                cx,
+                OUT_OF_BOUNDS_INDEXING,
+                range.start.map_or(expr.span, |start| start.span),
+                "range is out of bounds",
+            );
+            return;
+        }
+
+        if let (_, Some(end)) = const_range
+            && end > size
+        {
+            span_lint(
+                cx,
+                OUT_OF_BOUNDS_INDEXING,
+                range.end.map_or(expr.span, |end| end.span),
+                "range is out of bounds",
+            );
+            return;
+        }
+
+        if let (Some(_), Some(_)) = const_range {
+            // early return because both start and end are constants
+            // and we have proven above that they are in bounds
+            return;
+        }
+    }
+
+    let help_msg = match (range.start, range.end) {
+        (None, Some(_)) => RANGE_HELP_MSG_TO,
+        (Some(_), None) => RANGE_HELP_MSG_FROM,
+        (Some(_), Some(_)) => RANGE_HELP_MSG_BOUNDED,
+        (None, None) => return, // [..] is ok
+    };
+
+    if allowed_in_tests {
+        return;
+    }
+
+    span_lint_and_then(cx, INDEXING_SLICING, expr.span, "slicing may panic", |diag| {
+        diag.help(help_msg);
+
+        if cx.tcx.hir_is_inside_const_context(expr.hir_id) {
+            diag.note(NOTE);
+        }
+    });
+}
+
+fn check_non_range<'tcx>(
+    cx: &LateContext<'tcx>,
+    expr: &'tcx Expr<'_>,
+    index: &'tcx Expr<'_>,
+    ty: Ty<'tcx>,
+    allowed_in_tests: bool,
+) {
+    // Catchall non-range index, i.e., [n] or [n << m]
+    if let ty::Array(..) = ty.kind() {
+        // Index is a const block.
+        if let ExprKind::ConstBlock(..) = index.kind {
+            return;
+        }
+        // Index is a constant uint.
+        if let Some(constant) = ConstEvalCtxt::new(cx).eval(index) {
+            // only `usize` index is legal in rust array index
+            // leave other type to rustc
+            if let Constant::Int(off) = constant
+                && off <= usize::MAX as u128
+                && let ty::Uint(utype) = cx.typeck_results().expr_ty(index).kind()
+                && utype == ty::UintTy::Usize
+                && let ty::Array(_, s) = ty.kind()
+                && let Some(size) = s.try_to_target_usize(cx.tcx)
+            {
+                // get constant offset and check whether it is in bounds
+                let off = usize::try_from(off).unwrap();
+                let size = usize::try_from(size).unwrap();
+
+                if off >= size {
+                    span_lint(cx, OUT_OF_BOUNDS_INDEXING, expr.span, "index is out of bounds");
+                }
+            }
+            // Let rustc's `const_err` lint handle constant `usize` indexing on arrays.
+            return;
+        }
+    }
+
+    if allowed_in_tests {
+        return;
+    }
+
+    span_lint_and_then(cx, INDEXING_SLICING, expr.span, "indexing may panic", |diag| {
+        diag.help("consider using `.get(n)` or `.get_mut(n)` instead");
+
+        if cx.tcx.hir_is_inside_const_context(expr.hir_id) {
+            diag.note(NOTE);
+        }
+    });
 }
 
 /// Returns a tuple of options with the start and end (exclusive) values of
@@ -257,32 +279,28 @@ fn to_const_range(cx: &LateContext<'_>, range: higher::Range<'_>, array_size: u1
     (start, end)
 }
 
-/// Checks if the output Ty of the `get` method on this Ty (if any) matches the Ty returned by the
-/// indexing operation (if any).
-fn ty_has_applicable_get_function<'tcx>(
-    cx: &LateContext<'tcx>,
-    ty: Ty<'tcx>,
-    array_ty: Ty<'tcx>,
-    index_expr: &Expr<'_>,
-) -> bool {
-    if let ty::Adt(_, _) = array_ty.kind()
-        && let Some(get_output_ty) = get_adt_inherent_method(cx, ty, sym::get).map(|m| {
-            cx.tcx
-                .fn_sig(m.def_id)
-                .skip_binder()
-                .output()
-                .skip_binder()
-        })
-        && let ty::Adt(def, args) = get_output_ty.kind()
+/// Checks if the `get` method of `ty` can be called with a value of type `index_ty`.
+///
+/// Returns `None` if `ty` has no `get` method.
+fn get_accepts_index<'tcx>(cx: &LateContext<'tcx>, ty: Ty<'tcx>, index_ty: Ty<'tcx>) -> Option<bool> {
+    if ty.is_slice() || ty.is_array() {
+        // `<[T]>::get` accepts the same index types as `Index` on slices and arrays
+        let index_trait = cx.tcx.lang_items().index_trait()?;
+        return Some(implements_trait(cx, ty, index_trait, &[index_ty.into()]));
+    }
+
+    let get_method = get_adt_inherent_method(cx, ty, sym::get).filter(|m| m.is_method())?;
+    let fn_sig = cx.tcx.fn_sig(get_method.def_id).skip_binder().skip_binder();
+
+    if let ty::Adt(def, _) = fn_sig.output().kind()
         && cx.tcx.is_diagnostic_item(sym::Option, def.0.did)
-        && let Some(option_generic_param) = args.first()
-        && let generic_ty = option_generic_param.expect_ty().peel_refs()
-        // FIXME: ideally this would handle type params and projections properly, for now just assume it's the same type
-        && (cx.typeck_results().expr_ty(index_expr).peel_refs() == generic_ty.peel_refs()
-            || matches!(generic_ty.peel_refs().kind(), ty::Param(_) | ty::Alias(_, _)))
+        && let [_self, idx_param] = fn_sig.inputs()
     {
-        true
+        let idx_param = idx_param.peel_refs();
+
+        // FIXME: ideally this would handle type params and projections properly.
+        Some(idx_param == index_ty.peel_refs() || matches!(idx_param.kind(), ty::Param(_) | ty::Alias(..)))
     } else {
-        false
+        Some(false)
     }
 }

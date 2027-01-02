@@ -102,5 +102,21 @@ error: index is out of bounds
 LL |     let _ = x[4];
    |             ^^^^
 
-error: aborting due to 13 previous errors
+error: slicing may panic
+  --> tests/ui/indexing_slicing_index.rs:159:17
+   |
+LL |         let _ = v[0..1];
+   |                 ^^^^^^^
+   |
+   = help: consider using `.get(n..m)` or `.get_mut(n..m)` instead
+
+error: indexing may panic
+  --> tests/ui/indexing_slicing_index.rs:223:17
+   |
+LL |         let _ = w[i];
+   |                 ^^^^
+   |
+   = help: consider using `.get(n)` or `.get_mut(n)` instead
+
+error: aborting due to 15 previous errors
 
