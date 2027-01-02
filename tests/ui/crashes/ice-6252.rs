@@ -1,5 +1,8 @@
 // originally from glacier fixed/77919.rs
 // encountered errors resolving bounds after type-checking
+//@revisions: old next
+//@[old] compile-flags: -Znext-solver=coherence
+//@[next] compile-flags: -Znext-solver=globally
 //@no-rustfix
 trait TypeVal<T> {
     const VAL: T;
@@ -15,4 +18,5 @@ impl<N, M> TypeVal<usize> for Multiply<N, M> where N: TypeVal<VAL> {}
 
 fn main() {
     [1; <Multiply<Five, Five>>::VAL];
+    //~[next]^ ERROR: its trait bounds were not satisfied
 }

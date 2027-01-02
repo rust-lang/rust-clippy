@@ -1,5 +1,6 @@
-//@revisions: current next
+//@revisions: old next
 //@[next] compile-flags: -Znext-solver=globally
+//@[old] compile-flags: -Znext-solver=coherence
 
 #![warn(clippy::future_not_send)]
 

@@ -1,5 +1,5 @@
 error[E0425]: cannot find type `PhantomData` in this scope
-  --> tests/ui/crashes/ice-6252.rs:9:9
+  --> tests/ui/crashes/ice-6252.rs:12:9
    |
 LL |     _n: PhantomData,
    |         ^^^^^^^^^^^ not found in this scope
@@ -10,7 +10,7 @@ LL + use std::marker::PhantomData;
    |
 
 error[E0425]: cannot find type `VAL` in this scope
-  --> tests/ui/crashes/ice-6252.rs:12:63
+  --> tests/ui/crashes/ice-6252.rs:15:63
    |
 LL | impl<N, M> TypeVal<usize> for Multiply<N, M> where N: TypeVal<VAL> {}
    |                                                               ^^^ not found in this scope
@@ -21,7 +21,7 @@ LL | impl<N, M, VAL> TypeVal<usize> for Multiply<N, M> where N: TypeVal<VAL> {}
    |          +++++
 
 error[E0046]: not all trait items implemented, missing: `VAL`
-  --> tests/ui/crashes/ice-6252.rs:12:1
+  --> tests/ui/crashes/ice-6252.rs:15:1
    |
 LL |     const VAL: T;
    |     ------------ `VAL` from trait

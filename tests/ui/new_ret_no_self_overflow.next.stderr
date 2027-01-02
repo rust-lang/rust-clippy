@@ -1,0 +1,18 @@
+error: item does not constrain `issue10041::X::{opaque#0}`
+  --> tests/ui/new_ret_no_self_overflow.rs:26:16
+   |
+LL |         pub fn new() -> X {
+   |                ^^^
+   |
+   = note: consider removing `#[define_opaque]` or adding an empty `#[define_opaque()]`
+note: this opaque type is supposed to be constrained
+  --> tests/ui/new_ret_no_self_overflow.rs:20:14
+   |
+LL |     type X = impl std::ops::Add<Output = X>;
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0275]: overflow evaluating the requirement `issue10041::X == _`
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0275`.
