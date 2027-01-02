@@ -22,11 +22,11 @@ pub(crate) fn check<'tcx>(
     let eval_ctxt = ConstEvalCtxt::new(cx);
 
     let (is_commutative, identity_bit_repr) = match op {
-        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, IdentityBitRepr::AllZeroes),
-        BinOpKind::Mul => (true, IdentityBitRepr::One),
-        BinOpKind::BitAnd => (true, IdentityBitRepr::AllOnes),
-        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, IdentityBitRepr::AllZeroes),
-        BinOpKind::Div => (false, IdentityBitRepr::One),
+        BinOpKind::Add | BinOpKind::BitOr | BinOpKind::BitXor => (true, Identity::Zero),
+        BinOpKind::Mul => (true, Identity::One),
+        BinOpKind::BitAnd => (true, Identity::BitwiseAllOnes),
+        BinOpKind::Shl | BinOpKind::Shr | BinOpKind::Sub => (false, Identity::Zero),
+        BinOpKind::Div => (false, Identity::One),
         BinOpKind::Rem => {
             // Shares almost nothing with the other cases, so we deal with it and early return.
             match (
@@ -80,10 +80,13 @@ pub(crate) fn check<'tcx>(
 
 /// The bit representation of a constant that is an identity of a [`BinOpKind`].
 #[derive(Copy, Clone)]
-enum IdentityBitRepr {
-    AllZeroes,
+enum Identity {
+    /// `0` for integers, `false` for bools.
+    Zero,
+    /// `1` for integers, `true` for bools.
     One,
-    AllOnes,
+    /// `0b11...1` for integers, `true` for bools.
+    BitwiseAllOnes,
 }
 fn suggest_simplification<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'_>, side: &Expr<'_>) {
     // We need to know whether a ref is coerced to a value
@@ -123,12 +126,12 @@ fn suggest_simplification<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'_>, si
 }
 
 /// Checks if a [`Constant`] matches the [`IdentityBitRepr`].
-fn is_redundant(cx: &LateContext<'_>, candidate: Constant, identity_bit_repr: IdentityBitRepr, ty: Ty<'_>) -> bool {
+fn is_redundant(cx: &LateContext<'_>, candidate: Constant, identity_bit_repr: Identity, ty: Ty<'_>) -> bool {
     let candidate = candidate.peel_refs();
     match identity_bit_repr {
-        IdentityBitRepr::AllZeroes => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
-        IdentityBitRepr::One => matches!(candidate, Constant::Int(1) | Constant::Bool(true)),
-        IdentityBitRepr::AllOnes => match (candidate, ty.kind()) {
+        Identity::Zero => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
+        Identity::One => matches!(candidate, Constant::Int(1) | Constant::Bool(true)),
+        Identity::BitwiseAllOnes => match (candidate, ty.kind()) {
             (Constant::Bool(true), _) => true,
             (Constant::Int(value), ty::Int(signed)) => value == unsext(cx.tcx, -1_i128, signed),
             (Constant::Int(value), ty::Uint(unsigned)) => value == clip(cx.tcx, !0, unsigned),
