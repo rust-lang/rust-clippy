@@ -18,43 +18,6 @@ pub(crate) fn check<'tcx>(
     left: &'tcx Expr<'_>,
     right: &'tcx Expr<'_>,
 ) {
-    let suggest_simplification = |side| {
-        // We need to know whether a ref is coerced to a value
-        // if a ref is coerced, then the suggested lint must deref it
-        // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
-        // we do this by checking the _kind_ of the type of the expression
-        // if it's a ref, we then check whether it is erased, and that's it.
-        let peeled = peel_hir_expr_refs(side).0;
-        let is_coerced = match cx.typeck_results().expr_ty(peeled).kind() {
-            ty::Ref(r, ..) => r.is_erased(),
-            _ => false,
-        };
-        let needs_paren = needs_parenthesis(cx, expr, side);
-        let span = expr.span;
-        let arg = peeled.span;
-        let mut applicability = Applicability::MachineApplicable;
-        let expr_snippet = snippet_with_applicability(cx, arg, "..", &mut applicability);
-        let expr_snippet = if is_coerced {
-            format!("*{expr_snippet}")
-        } else {
-            expr_snippet.into_owned()
-        };
-        let suggestion = if needs_paren {
-            format!("({expr_snippet})")
-        } else {
-            expr_snippet
-        };
-        span_lint_and_sugg(
-            cx,
-            IDENTITY_OP,
-            span,
-            "this operation has no effect",
-            "consider reducing it to",
-            suggestion,
-            applicability,
-        );
-    };
-
     let ctxt = expr.span.ctxt();
     let eval_ctxt = ConstEvalCtxt::new(cx);
 
@@ -71,9 +34,9 @@ pub(crate) fn check<'tcx>(
                 eval_ctxt.eval_full_int(right, ctxt),
             ) {
                 (Some(FullInt::S(lv)), Some(FullInt::S(rv))) if lv.unsigned_abs() < rv.unsigned_abs() => {
-                    suggest_simplification(left);
+                    suggest_simplification(cx, expr, left);
                 },
-                (Some(FullInt::U(lv)), Some(FullInt::U(rv))) if lv < rv => suggest_simplification(left),
+                (Some(FullInt::U(lv)), Some(FullInt::U(rv))) if lv < rv => suggest_simplification(cx, expr, left),
                 _ => {},
             }
             return;
@@ -91,25 +54,26 @@ pub(crate) fn check<'tcx>(
             || is_expr_used_with_type_annotation(cx, expr))
     {
         if let Some(right_eval) = eval_ctxt.eval_local(right, ctxt)
-            && is_redundant(right_eval, identity_bit_repr, right_ty, cx)
-            && !(
-                // `1 << 0` is a common pattern in bit manipulation code.
-                //
-                // Because `Shl` is not commutative, we assume here that `neutral_candidate`
-                // comes from the right side.
-                op == BinOpKind::Shl
-                    && matches!(
-                        eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
-                        Some(Constant::Int(1))
-                    )
-            )
+            && is_redundant(cx, right_eval, identity_bit_repr, right_ty)
         {
-            suggest_simplification(left);
+            // `1 << 0` is a common pattern in bit manipulation code.
+            //
+            // Because `Shl` is not commutative, we assume here that `neutral_candidate`
+            // comes from the right side.
+            if op == BinOpKind::Shl
+                && matches!(
+                    eval_ctxt.eval_local(left, ctxt).map(Constant::peel_refs),
+                    Some(Constant::Int(1))
+                )
+            {
+                return;
+            }
+            suggest_simplification(cx, expr, left);
         } else if is_commutative
             && let Some(left_eval) = eval_ctxt.eval_local(left, ctxt)
-            && is_redundant(left_eval, identity_bit_repr, left_ty, cx)
+            && is_redundant(cx, left_eval, identity_bit_repr, left_ty)
         {
-            suggest_simplification(right);
+            suggest_simplification(cx, expr, right);
         }
     }
 }
@@ -121,9 +85,45 @@ enum IdentityBitRepr {
     One,
     AllOnes,
 }
+fn suggest_simplification<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'_>, side: &Expr<'_>) {
+    // We need to know whether a ref is coerced to a value
+    // if a ref is coerced, then the suggested lint must deref it
+    // e.g. `let _: i32 = x+0` with `x: &i32` should be replaced with `let _: i32 = *x`.
+    // we do this by checking the _kind_ of the type of the expression
+    // if it's a ref, we then check whether it is erased, and that's it.
+    let peeled = peel_hir_expr_refs(side).0;
+    let is_coerced = match cx.typeck_results().expr_ty(peeled).kind() {
+        ty::Ref(r, ..) => r.is_erased(),
+        _ => false,
+    };
+    let needs_paren = needs_parenthesis(cx, expr, side);
+    let span = expr.span;
+    let arg = peeled.span;
+    let mut applicability = Applicability::MachineApplicable;
+    let expr_snippet = snippet_with_applicability(cx, arg, "..", &mut applicability);
+    let expr_snippet = if is_coerced {
+        format!("*{expr_snippet}")
+    } else {
+        expr_snippet.into_owned()
+    };
+    let suggestion = if needs_paren {
+        format!("({expr_snippet})")
+    } else {
+        expr_snippet
+    };
+    span_lint_and_sugg(
+        cx,
+        IDENTITY_OP,
+        span,
+        "this operation has no effect",
+        "consider reducing it to",
+        suggestion,
+        applicability,
+    );
+}
 
 /// Checks if a [`Constant`] matches the [`IdentityBitRepr`].
-fn is_redundant(candidate: Constant, identity_bit_repr: IdentityBitRepr, ty: Ty<'_>, cx: &LateContext<'_>) -> bool {
+fn is_redundant(cx: &LateContext<'_>, candidate: Constant, identity_bit_repr: IdentityBitRepr, ty: Ty<'_>) -> bool {
     let candidate = candidate.peel_refs();
     match identity_bit_repr {
         IdentityBitRepr::AllZeroes => matches!(candidate, Constant::Int(0) | Constant::Bool(false)),
