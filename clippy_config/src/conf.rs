@@ -537,6 +537,65 @@ define_Conf! {
     /// default configuration of Clippy. By default, any configuration will replace the default value.
     #[lints(disallowed_names)]
     disallowed_names("disallowed-names"): Vec<String> = DEFAULT_DISALLOWED_NAMES,
+    /// The list of disallowed trait usages. Each entry names one trait and the types it may not
+    /// be used on.
+    ///
+    /// **Fields:**
+    /// - `trait` (required): the fully qualified path to the disallowed trait (e.g. `"std::fmt::Debug"`)
+    /// - `types` (optional): concrete types the trait is disallowed for (e.g. `"i32"`, `"std::path::PathBuf"`)
+    /// - `implements` (optional): traits whose implementors the trait is disallowed for (e.g. with
+    ///   `implements = ["std::error::Error"]`, the trait is disallowed for `std::io::Error`,
+    ///   `std::fmt::Error`, and every other type implementing `std::error::Error`). A trait with
+    ///   generic parameters is written without them, and matches for any generic arguments (e.g.
+    ///   `"std::convert::AsRef"` matches `String`, because it implements `AsRef<str>`)
+    /// - `reason` (optional): explanation why this trait usage is disallowed
+    /// - `allow-invalid` (optional, `false` by default): when set to `true`, it will ignore this entry
+    ///   if the `trait` path doesn't exist, instead of emitting an error
+    ///
+    /// An entry disallows the trait in one of two ways:
+    /// - With neither `types` nor `implements`, the trait is disallowed for every type. Such an
+    ///   entry can also be written as a plain path.
+    /// - With `types`, `implements`, or both, the trait is only disallowed for the types they
+    ///   select: the types listed in `types`, plus every type implementing a trait listed in
+    ///   `implements`. A missing list is the same as an empty one, so `implements` on its own
+    ///   selects only the implementors, and `types = []` on its own selects no type at all.
+    ///
+    /// If several entries match the same use, only the first one is reported.
+    ///
+    /// The entries of `types` and `implements` are either a plain path or a table with the same
+    /// fields as [`disallowed-types`](#disallowed-types), minus `replacement`. They can carry a
+    /// `reason` of their own, in addition to the one of the entry.
+    ///
+    /// ### Example
+    /// Disallow a trait for some types:
+    /// ```toml
+    /// [[disallowed-trait-usage]]
+    /// trait = "std::fmt::Debug"
+    /// reason = "Debug output is not meant for end users"
+    /// # Forbid `Debug` formatting of specific types:
+    /// types = [
+    ///     { path = "std::path::PathBuf", reason = "Use path.display() instead" },
+    ///     "std::path::Path",
+    /// ]
+    /// # Forbid `Debug` formatting of every type implementing these traits:
+    /// implements = [
+    ///     { path = "std::error::Error", reason = "Use Display for errors" },
+    /// ]
+    /// ```
+    ///
+    /// Disallow a trait for every type:
+    /// ```toml
+    /// [[disallowed-trait-usage]]
+    /// trait = "std::fmt::Pointer"
+    /// reason = "Do not print addresses"
+    /// ```
+    ///
+    /// The same, written as a plain path without a reason:
+    /// ```toml
+    /// disallowed-trait-usage = ["std::fmt::Pointer"]
+    /// ```
+    #[lints(disallowed_trait_usage)]
+    disallowed_trait_usage("disallowed-trait-usage"): Vec<crate::types::DisallowedTraitUsage>,
     /// The list of disallowed types, written as fully qualified paths.
     ///
     /// **Fields:**
